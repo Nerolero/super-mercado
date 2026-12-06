@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LoteTag — Gestão de lotes por categoria — Protótipo</title>
+<style>
+:root{box-sizing:border-box;--bg:#f5f6f8;--sf:#fff;--tx:#1d2330;--mu:#6b7385;--bd:#dfe3ea;--pr:#2f5fd0;--prt:#fff;
+--ok:#1e8e4e;--okb:#dff3e6;--wa:#8a6100;--wab:#fff0c2;--ba:#b3261e;--bab:#fde0de;--bl:#fff;--blb:#3a3f4b;--re:#6d3bb5;--reb:#eadffa;--in:#1f5fa8;--inb:#d9e8fb;
+padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171d;--sf:#1d222b;--tx:#e8ebf1;--mu:#9aa3b5;--bd:#303744;--pr:#6b93f0;--prt:#0f1420;
+--okb:#173a27;--ok:#74d49b;--wab:#4a3a0a;--wa:#f3cf6a;--bab:#4a1f1c;--ba:#ff9a92;--blb:#4a4f5c;--bl:#fff;--reb:#33234f;--re:#c5a5f5;--inb:#16335a;--in:#8bbcf5}}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;font:14px/1.45 Inter,system-ui,Arial,sans-serif;background:var(--bg);color:var(--tx)}
+a{color:inherit;text-decoration:none}
+#shell{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+aside{background:var(--sf);border-right:1px solid var(--bd);padding:16px 12px}
+.logo{font-weight:700;font-size:16px;padding:4px 8px 16px}
+aside h6{margin:16px 8px 4px;font-size:11px;text-transform:uppercase;color:var(--mu);letter-spacing:.05em}
+aside a{display:block;padding:8px 12px;border-radius:8px}
+aside a:hover{background:var(--bg)}aside a.on{background:var(--pr);color:var(--prt)}
+main{min-width:0}
+.top{display:flex;gap:12px;align-items:center;padding:12px 24px;background:var(--sf);border-bottom:1px solid var(--bd);position:sticky;top:0;z-index:5}
+.top h1{font-size:16px;margin:0}.top small{color:var(--mu);display:block}
+.top .sp{flex:1}.top input{width:220px;max-width:26vw}
+.today{color:var(--mu);font-size:12px;white-space:nowrap}
+.bell{position:relative;cursor:pointer;border:1px solid var(--bd);background:none;color:inherit;border-radius:8px;padding:6px 10px}
+.bell i{position:absolute;top:-6px;right:-6px;background:var(--ba);color:#fff;border-radius:10px;font:600 11px/1 sans-serif;padding:3px 5px}
+.av{background:var(--pr);color:var(--prt);border-radius:20px;padding:6px 12px;font-weight:600}
+#views{padding:24px}
+.ph{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.ph h2{margin:0;font-size:20px}
+.btn{display:inline-block;border:1px solid var(--bd);background:var(--sf);color:var(--tx);padding:8px 14px;border-radius:8px;cursor:pointer;font:inherit}
+.btn.p{background:var(--pr);color:var(--prt);border-color:var(--pr)}.btn.d{background:var(--ba);color:#fff;border-color:var(--ba)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+input,select,textarea{font:inherit;padding:8px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--sf);color:var(--tx);max-width:100%}
+td input,td select{padding:4px 8px}
+.f{display:block;margin-bottom:12px}.f span{display:block;font-size:12px;color:var(--mu);margin-bottom:4px}.f input,.f select,.f textarea{width:100%}
+.f em{display:none;color:var(--ba);font-size:12px;font-style:normal}
+body.val .f.v em{display:block}body.val .f.v input,body.val .f.v select{border-color:var(--ba)}
+.vmsg{display:none!important}body.val .vmsg{display:block!important}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-bottom:16px}
+.card{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:16px;margin-bottom:12px}
+.grid .card{margin:0}.card b.n{font-size:26px;display:block}.card small,.mu{color:var(--mu)}
+a.card{display:block}a.card:hover{border-color:var(--pr)}
+.tw{overflow-x:auto;background:var(--sf);border:1px solid var(--bd);border-radius:12px;margin-bottom:12px}
+table{border-collapse:collapse;width:100%;min-width:560px}th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--bd);white-space:nowrap}
+th{font-size:12px;color:var(--mu);text-transform:uppercase}tbody tr[data-go]{cursor:pointer}tbody tr:hover{background:var(--bg)}tr.hl td{background:var(--reb)}
+.b{display:inline-block;padding:2px 10px;border-radius:12px;font-size:12px;font-weight:600}
+.b.ok{background:var(--okb);color:var(--ok)}.b.wa{background:var(--wab);color:var(--wa)}.b.ba{background:var(--bab);color:var(--ba)}
+.b.bl{background:var(--blb);color:var(--bl)}.b.re{background:var(--reb);color:var(--re)}.b.in{background:var(--inb);color:var(--in)}
+.tag{display:inline-flex;align-items:center;gap:6px;padding:1px 9px;border:1px solid var(--bd);border-radius:6px;font-size:12px;background:var(--sf)}
+.tag i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.note{display:none;border:1px dashed var(--bd);border-radius:8px;padding:8px 12px;color:var(--mu);font-size:13px;margin:8px 0 12px}body.notes .note{display:block}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--bd);margin-bottom:16px;flex-wrap:wrap}
+.tabs button{border:0;background:none;color:var(--mu);padding:8px 14px;cursor:pointer;font:inherit;border-bottom:2px solid transparent}
+.tabs button.on{color:var(--pr);border-color:var(--pr);font-weight:600}
+.alert{padding:10px 14px;border-radius:8px;margin-bottom:12px}.alert.ba{background:var(--bab);color:var(--ba)}.alert.wa{background:var(--wab);color:var(--wa)}
+.kan{display:grid;grid-template-columns:repeat(4,minmax(200px,1fr));gap:12px;overflow-x:auto}
+.kan h4{margin:0 0 8px}.two{display:grid;grid-template-columns:2fr 1fr;gap:16px}
+.bar2{height:10px;background:var(--bd);border-radius:6px;overflow:hidden}.bar2 i{display:block;height:100%;background:var(--pr)}
+.tl{display:flex;gap:8px;flex-wrap:wrap}.tl span{padding:6px 12px;border:1px solid var(--bd);border-radius:20px}.tl .on{background:var(--pr);color:var(--prt)}
+#login{display:flex;align-items:center;justify-content:center;min-height:100vh}#pg-p01 .card{width:340px}
+#pg-p01{display:flex;align-items:center;justify-content:center;min-height:100vh}
+#mask{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:20;padding:16px}
+#mask>.card{width:480px;max-width:100%;margin:0;max-height:90vh;overflow:auto}
+#toast{position:fixed;right:16px;bottom:16px;background:var(--ok);color:#fff;padding:10px 16px;border-radius:8px;z-index:30}
+ul{margin:4px 0;padding-left:20px}
+.pdvtop{display:flex;gap:16px;align-items:center;padding:12px 24px;background:#1d2330;color:#fff}
+.pdvtop b{font-size:16px}.pdvtop .sp{flex:1}.pdvtop small{color:#b9c0cf}
+.pdv{display:grid;grid-template-columns:2fr 1fr;gap:16px;padding:24px;max-width:1300px;margin:0 auto}
+.pdv .leitura{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}.pdv .leitura .f{margin:0;flex:1;min-width:220px}
+.total{font-size:40px;font-weight:700;display:block;margin:4px 0 12px}
+.pag{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.pag .btn{padding:12px}
+.btn.g{background:var(--ok);border-color:var(--ok);color:#fff;width:100%;padding:14px;font-size:16px;font-weight:600;text-align:center}
+.perfis{display:grid;gap:8px;margin-top:8px}
+@media(max-width:800px){.pdv{grid-template-columns:1fr}}
+[hidden]{display:none!important}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+@media(max-width:800px){#shell{grid-template-columns:1fr}aside{display:flex;overflow-x:auto;gap:4px;padding:8px}aside h6,.logo{display:none}aside a{white-space:nowrap}.two{grid-template-columns:1fr}.top input,.today{display:none}}
+</style>
+</head>
+<body>
+<div id="login" hidden></div>
+<div id="caixa" hidden></div>
+<div id="shell" hidden>
+<aside id="menu"></aside>
+<main>
+<div class="top"><div><h1 id="tt"></h1><small id="cr"></small></div><div class="sp"></div>
+<span class="today">Hoje: qua, 18/11/2026</span>
+<input placeholder="Busca global…"><button class="btn nt">Mostrar regras</button><button class="btn vt">Mostrar validações</button><button class="bell" data-modal="m-bell">🔔<i>2</i></button><span class="av">Gerente</span></div>
+<div id="views"></div>
+</main>
+</div>
+<div id="mask" hidden></div>
+<script>
+/* Data de referência do protótipo: quarta, 18/11/2026. Todas as datas, dias e status são calculados a partir dela. */
+const B=(k,t)=>`<span class="b ${k}">${t}</span>`;
+const T=(h,r)=>`<div class="tw"><table><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${r.map(x=>`<tr ${x[0]?`data-go="${x[0]}"`:''}${x[1]=='hl'?' class="hl"':''}>${x.slice(2).map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+// campo com valor; se tiver erro, o modo "validações" troca o valor pelo inválido e mostra a mensagem
+const F=(l,v='',e='',bad)=>`<label class="f${e?' v':''}"><span>${l}</span><input value="${v}"${e?` data-ok="${v}" data-bad="${bad===undefined?v:bad}"`:''}>${e?`<em>${e}</em>`:''}</label>`;
+const Ph=(l,p='')=>`<label class="f"><span>${l}</span><input placeholder="${p}"></label>`;
+const S=(l,o,sl=0,e='',bad=0)=>`<label class="f${e?' v':''}"><span>${l}</span><select${e?` data-ok="${sl}" data-bad="${bad}"`:''}>${o.map((x,i)=>`<option${i==sl?' selected':''}>${x}</option>`).join('')}</select>${e?`<em>${e}</em>`:''}</label>`;
+const inp=(v,w=90)=>`<input value="${v}" style="width:${w}px">`;
+const sel=(o,s=0)=>`<select>${o.map((x,i)=>`<option${i==s?' selected':''}>${x}</option>`).join('')}</select>`;
+const IV=(ok,bad,w=80)=>`<input value="${ok}" data-ok="${ok}" data-bad="${bad}" style="width:${w}px">`;
+const W=(ok,bad)=>`<span data-ok="${ok}" data-bad="${bad}">${ok}</span>`;
+const bar=(...x)=>`<div class="bar">${x.join('')}</div>`;
+const tabs=(a,on=0)=>`<div class="tabs">${a.map((x,i)=>`<button data-t="${i}" class="${i==on?'on':''}">${x}</button>`).join('')}</div>`;
+const pane=(i,h,on=0)=>`<div data-pane="${i}" ${i==on?'':'hidden'}>${h}</div>`;
+const note=t=>`<p class="note">📝 ${t}</p>`;
+const save=(t,go)=>`<div class="bar"><button class="btn p" data-toast="${t}" ${go?`data-go="${go}"`:''}>Salvar</button><button class="btn" onclick="history.back()">Cancelar</button></div>`;
+const hbar=(l,v,max)=>`<div style="margin:8px 0"><small>${l}</small><div class="bar2"><i style="width:${Math.round(v/max*100)}%"></i></div></div>`;
+const nxt=(i,l='Próximo ›',k='p')=>`<button class="btn ${k}" data-next="${i}">${l}</button>`;
+const mf=`<button class="btn p" data-toast="Tarefa marcada como feita">Marcar como feita</button>`;
+
+const L='Leite Integral 1L',IO='Iogurte de Morango 170g',LD='Leite Desnatado 1L',QM='Queijo Mussarela 500g',QP='Queijo Prato 500g',AR='Arroz Branco 5kg',FJ='Feijão Carioca 1kg',BI='Biscoito Recheado 140g',FR='Peito de Frango Congelado 1kg';
+const FB='CD Recife',GS='CD Caruaru',FS='CD Petrolina';
+const FBV='Laticínios Boa Vista',FGS='Grãos Sul',FFS='Frigorífico Serra';
+const st={a:B('ok','Ativo'),w:B('wa','Perto do vencimento'),v:B('ba','Vencido'),b:B('bl','Bloqueado'),r:B('re','Em recall'),es:B('bl','Esgotado'),
+ pe:B('in','Pendente'),rc:B('ok','Recebida'),ca:B('bl','Cancelada'),
+ ab:B('wa','Aberta'),en:B('in','Enviada ao fornecedor'),cc:B('ok','Concluída'),
+ lg:B('ok','Ligada'),dg:B('bl','Desligada'),fa:B('wa','A fazer'),fe:B('ok','Feita'),at:B('ba','Atrasada'),
+ ag:B('in','Agendada'),enc:B('bl','Encerrada'),in:B('bl','Inativo')};
+// categorias usam etiqueta neutra com ponto colorido, para não se confundirem com status
+const cat=(n,c)=>`<span class="tag"><i style="background:${c}"></i>${n}</span>`;
+const LAT=cat('Laticínios','#3b82c4'),GRA=cat('Grãos','#c08a2b'),CON=cat('Congelados','#3fa7a0');
+const LOC=['Área de vendas','Depósito','Câmara fria'],EST=['OK','Divergência','Avariado','Recusado'];
+
+// notificações (2 não lidas)
+// cada notificação tem ações que mudam o estado: abrir o item, marcar como lida (as não lidas) e arquivar
+const N=(go,txt,quando,lida,abrir)=>`<div class="card"><a href="#${go}">${txt} <small>· ${quando}${lida?'':' ● não lida'}</small></a><div class="bar" style="margin:8px 0 0"><a class="btn" href="#${go}">${abrir}</a>${lida?'':'<button class="btn" data-toast="Notificação marcada como lida">Marcar como lida</button>'}<button class="btn" data-toast="Notificação arquivada">Arquivar</button></div></div>`;
+const NT=N('tl1','✅ <b>2 tarefas</b> geradas para hoje','18/11 07:00',1,'Ver tarefas');
+const NF=N('ef1','📉 <b>5 produtos</b> abaixo do estoque mínimo','18/11 06:30',1,'Ver itens em falta');
+const NC=N('p12',`📦 Compra <b>C-005</b> de ${FB} chega hoje às 09:00`,'18/11 06:00',1,'Conferir compra');
+const NV=N('p07',`⏳ Lote <b>L2310-112</b> (${FR}) ficou perto do vencimento`,'18/11 00:05',0,'Ver lote');
+const NR=N('p18',`🔴 <b>Comunicado Anvisa</b> — ${IO} (RC-2026-0412)`,'17/11 09:12',0,'Acompanhar recall');
+
+const CF=(fo,data,rows,total,err)=>`<div class="card">${S('Fornecedor',[GS,FB,FS],fo)}${F('Data de entrega prevista',data)}
+<h4>Itens</h4>${T(['Produto','Quantidade','Custo unitário (R$)','Subtotal',''],rows)}
+${err?`<div class="alert ba vmsg">${err}</div>`:''}${bar('<button class="btn">+ Adicionar item</button>',`<span class="mu">Custo total: <b>${total}</b></span>`)}`;
+const rm='<button class="btn">Remover</button>';
+
+const kc=(h,n,cards)=>`<div><h4>${h} <span class="b in">${n}</span></h4>${cards||'<div class="card mu">Nenhum lote nesta faixa</div>'}</div>`;
+const kcard=(go,p,lote,info,extra,btns)=>`<div class="card"><a href="#${go}"><b>${p}</b></a><br><small>${lote} · ${info}</small><br>${extra?extra+'<br>':''}${btns}</div>`;
+const bPromo='<button class="btn" data-go="p15">Criar promoção</button>',bBlk='<button class="btn" data-modal="m-block">Bloquear</button>',bDsc='<button class="btn" data-modal="m-desc">Descartar</button>';
+
+// id: [título, caminho, menu, ação [rótulo, destino|modal|toast, desativado?, texto do toast ou dica], html]
+const P={
+p01:['Login','','',0,`<div class="card"><h2>📦 LoteTag</h2>${F('E-mail','loja@lotetag.com')}${F('Senha','••••••••','E-mail ou senha incorretos')}<span class="mu">Perfil</span><div class="perfis"><a href="#p02" class="btn p">Entrar como Gerente</a><a href="#cx1" class="btn">Entrar como Caixa</a></div><p><a class="mu" href="#p01">Esqueci a senha</a></p><p><button class="btn vt">Mostrar validações</button></p></div>`],
+
+p02:['Início','Início','p02',0,`<div class="alert ba">⚠ Recall aberto: ${IO} (RC-2026-0412) — 58 de 72 unidades recolhidas. <a href="#p18"><u>Acompanhar</u></a></div>
+<div class="grid"><a class="card" href="#p10"><small>Vencendo em até 7 dias</small><b class="n">2</b></a><a class="card" href="#ef1"><small>Itens em falta</small><b class="n">5</b></a><a class="card" href="#tl1"><small>Tarefas de hoje</small><b class="n">2</b></a><a class="card" href="#vd1"><small>Vendas abertas no caixa</small><b class="n">1</b></a><a class="card" href="#c01"><small>Compras a receber hoje</small><b class="n">1</b></a><a class="card" href="#p16"><small>Recalls abertos</small><b class="n">1</b></a></div>
+<div class="two"><div><h3>Vencendo primeiro</h3>${T(['Produto','Lote','Validade','Dias','Status'],[['p08','',L,'L2311-045','21/11/2026','3',st.w],['p07','',FR,'L2310-112','25/11/2026','7',st.w],['p07','',QP,'L2311-020','28/11/2026','10',st.a]])}
+${note('Lotes vencidos, bloqueados e em recall ficam fora desta lista (veja Validade e Recalls).')}
+<h3>Compras a receber</h3>${T(['Compra','Fornecedor','Entrega prevista','Status'],[['p12','','C-005',FB,'18/11/2026 09:00 (hoje)',st.pe],['c03','','C-006',GS,'20/11/2026 14:00',st.pe]])}</div>
+<div><h3>Últimas notificações</h3>${NT}${NF}${NC}<a class="mu" href="#p13"><u>Ver todas</u></a></div></div>`],
+
+p13:['Central de notificações','Notificações','p13',['Marcar todas como lidas','toast',false,'Notificações marcadas como lidas'],`${tabs(['Todas (5)','Não lidas (2)','Validade','Tarefas','Compras','Itens em falta','Recall'])}
+${pane(0,NT+NF+NC+NV+NR)}${pane(1,NV+NR)}${pane(2,NV)}${pane(3,NT)}${pane(4,NC)}${pane(5,NF)}${pane(6,NR)}
+${note('Estado vazio de qualquer aba: “Nenhuma notificação”.')}`],
+
+/* ---------- Estoque: compras e fornecedores ---------- */
+c01:['Compras','Estoque › Compras','c01',['+ Nova compra','c02'],`${tabs(['Pendentes (2)','Recebidas (4)','Canceladas (1)'])}
+${bar('<input placeholder="Nº da compra ou fornecedor">',`<select><option>Fornecedor</option><option>${FB}</option><option>${GS}</option><option>${FS}</option></select>`,'<input placeholder="Período de entrega">')}
+${pane(0,T(['Compra','Fornecedor','Itens','Custo total','Entrega prevista','Status',''],[['p12','','C-005',FB,'3','R$ 859,00','18/11/2026 09:00',st.pe,'<span class="mu">Conferir ›</span>'],['c03','','C-006',GS,'2','R$ 3.120,00','20/11/2026 14:00',st.pe,'<span class="mu">Ver ›</span>']]))}
+${pane(1,T(['Compra','Fornecedor','Itens','Custo total','Recebida em','Status'],[['','','C-004',FB,'4','R$ 1.704,00','11/11/2026',st.rc],['','','C-003',FS,'1','R$ 1.152,00','10/11/2026',st.rc],['','','C-002',GS,'1','R$ 432,00','05/11/2026',st.rc],['','','C-001',FB,'2','R$ 365,00','03/11/2026',st.rc]]))}
+${pane(2,T(['Compra','Fornecedor','Itens','Custo total','Entrega prevista','Status'],[['','','C-007',FS,'1','R$ 640,00','14/11/2026',st.ca]]))}`],
+
+c02:['Nova compra','Estoque › Compras › Nova','c01',0,`${CF(0,'25/11/2026 14:00',[['','',AR,inp('50',70),inp('21,60',70),'R$ 1.080,00',rm],['','',FJ,IV('40','0',70),inp('8,00',70),W('R$ 320,00','R$ 0,00'),rm]],W('R$ 1.400,00','R$ 1.080,00'),'A compra precisa ter ao menos um item, e toda quantidade deve ser maior que zero (Feijão Carioca 1kg está com 0).')}${save('Compra salva','c01')}</div>`],
+
+c02e:['Editar compra','Estoque › Compras › C-006 › Editar','c01',0,`${note('Só compras pendentes podem ser editadas.')}${CF(0,'20/11/2026 14:00',[['','',AR,inp('100',70),inp('21,60',70),'R$ 2.160,00',rm],['','',FJ,inp('120',70),inp('8,00',70),'R$ 960,00',rm]],'R$ 3.120,00')}${save('Compra C-006 atualizada','c03')}</div>`],
+
+c03:['Detalhe da compra','Estoque › Compras › C-006','c01',0,`<div class="ph"><h3>C-006 · ${GS} ${st.pe}</h3><div><button class="btn" data-go="c02e">Editar</button> <button class="btn d" data-modal="m-cancel">Cancelar compra</button></div></div>
+<div class="grid"><div class="card"><small>Entrega prevista</small><b class="n">20/11 14:00</b></div><div class="card"><small>Itens</small><b class="n">2</b></div><div class="card"><small>Custo total</small><b class="n">R$ 3.120</b></div></div>
+${T(['Produto','Quantidade','Custo unitário','Subtotal'],[['','',AR,'100','R$ 21,60','R$ 2.160,00'],['','',FJ,'120','R$ 8,00','R$ 960,00']])}
+<div class="card"><h4>Situação</h4><div class="tl"><span class="on">Pendente</span><span>Recebida</span><span>Cancelada</span></div><p class="mu">Uma compra só avança: Pendente → Recebida (ao concluir a conferência) ou Pendente → Cancelada. Não volta ao estado anterior.</p></div>
+${note('Esta compra ainda não chegou (entrega em 20/11). Exemplo de conferência em andamento: <a href="#p12"><u>C-005</u></a>.')}`],
+
+p12:['Conferência de recebimento','Estoque › Compras › C-005 › Conferência','c01',0,`<div class="card"><b>Compra C-005</b> · ${FB} · entrega prevista 18/11/2026 09:00 ${st.pe}</div>
+${T(['Produto','Prevista','Recebida','Nº do lote','Validade','Local de entrada','Estado'],[
+['','',L,'60',inp('60',60),inp('L2311-090',100),inp('05/12/2026',110),sel(LOC,1),sel(EST,0)],
+['','',QM,'30',inp('26',60),inp('L2311-077',100),inp('12/12/2026',110),sel(LOC,2),sel(EST,1)],
+['','hl',QP,'20',inp('0',60),'—','—','—',sel(EST,2)]])}
+<div class="alert wa">1 item OK · 1 divergência (faltaram 4 un de ${QM}) · 1 avariado (20 un de ${QP})</div>
+<div class="card"><h4>Ao concluir a conferência</h4><ul>
+<li>São criados os lotes <b>L2311-090</b> (60 un de ${L}) e <b>L2311-077</b> (26 un de ${QM}).</li>
+<li>O item avariado não vira lote: é registrada a devolução <b>DV-008</b> ao fornecedor (20 un de ${QP}).</li>
+<li>A falta de 4 un fica registrada como divergência da compra. Não gera devolução, porque não foi recebida.</li>
+<li>A compra C-005 passa a <b>Recebida</b>.</li></ul></div>
+<a class="btn p" href="#p07" data-toast="Lotes L2311-090 e L2311-077 criados · devolução DV-008 registrada">Concluir conferência e criar lotes</a>`],
+
+f01:['Fornecedores','Estoque › Fornecedores','f01',['+ Novo fornecedor','m-forn-n'],`<p class="mu">A loja é associada à cooperativa e compra só dos seus centros de distribuição (CDs). A indústria aparece como fabricante, no cadastro do produto.</p>${bar('<input placeholder="Nome ou CNPJ">')}
+${T(['Nome','CNPJ','Contato','Compras','Status',''],[['','',FB,'12.345.678/0001-90','(81) 3333-1000','3',st.a,'<button class="btn" data-modal="m-forn">Editar</button> <button class="btn" data-modal="m-del-forn">Excluir</button>'],['','',GS,'98.765.432/0001-10','(81) 3333-2000','2',st.a,'<button class="btn" data-modal="m-forn">Editar</button> <button class="btn" data-modal="m-del-forn">Excluir</button>'],['','',FS,'45.678.901/0001-22','(81) 3333-3000','2',st.a,'<button class="btn" data-modal="m-forn">Editar</button> <button class="btn" data-modal="m-del-forn">Excluir</button>']])}`],
+
+/* ---------- Estoque ---------- */
+p03:['Produtos','Estoque › Produtos','p03',['+ Novo produto','p04n'],`${bar('<input placeholder="Nome ou código de barras">','<select><option>Categoria</option><option>Laticínios</option><option>Grãos</option><option>Congelados</option></select>','<select><option>Status</option><option>Ativo</option><option>Inativo</option></select>')}
+${T(['Nome','Fabricante','Código','Categoria','Preço','Estoque disponível','Mínimo','Lotes disponíveis','Status'],[
+['p04','',L,FBV,'7891000100103',LAT,'R$ 5,49','120','60','1',st.a],
+['','',IO,FBV,'7891000100110',LAT,'R$ 6,90','0 <small class="mu">(72 em recall)</small>','40','0',st.a],
+['','',LD,FBV,'7891000100141',LAT,'R$ 5,29','0 <small class="mu">(40 vencidas)</small>','30','0',st.a],
+['','',QM,FBV,'7891000100127',LAT,'R$ 24,90','0','30','0',st.a],
+['','',QP,FBV,'7891000100134',LAT,'R$ 27,90','30','10','1',st.a],
+['','',AR,FGS,'7891000200205',GRA,'R$ 28,90','18','50','1',st.a],
+['','',FJ,FGS,'7891000200212',GRA,'R$ 9,90','0','40','0',st.a],
+['','',BI,FGS,'7891000200229',GRA,'R$ 3,20','0','20','0',st.in],
+['','',FR,FFS,'7891000400408',CON,'R$ 21,90','60','30','1',st.a]])}
+${note('Estoque disponível = soma dos lotes ativos e perto do vencimento. Lotes vencidos, bloqueados ou em recall não entram.')}`],
+
+p04:['Editar produto','Estoque › Produtos › Leite Integral 1L','p03',0,`<div class="card">${F('Nome',L)}${F('Fabricante (indústria)',FBV)}${F('Código de barras','7891000100103','Código de barras já usado por Iogurte de Morango 170g','7891000100110')}${S('Categoria (uma por produto)',['Laticínios','Grãos','Congelados'])}${F('Preço de venda (R$)','5,49','O preço deve ser maior que zero','0,00')}${S('Unidade',['un','kg'])}${F('Estoque mínimo','60','O estoque mínimo não pode ser negativo','-1')}
+<div class="alert wa">Este produto tem lotes ativos: não pode ser excluído, apenas inativado.</div>
+<div class="bar"><button class="btn p" data-toast="Produto salvo" data-go="p03">Salvar</button><button class="btn" data-toast="Produto inativado">Inativar</button><button class="btn d" disabled title="Produto com lotes ativos não pode ser excluído">Excluir</button><button class="btn" onclick="history.back()">Cancelar</button></div></div>`],
+
+p04n:['Novo produto','Estoque › Produtos › Novo','p03',0,`<div class="card">${Ph('Nome','Ex.: Manteiga 200g')}${Ph('Fabricante (indústria)','Ex.: Laticínios Boa Vista')}${Ph('Código de barras','13 dígitos')}${S('Categoria (uma por produto)',['— escolher —','Laticínios','Grãos','Congelados'])}${Ph('Preço de venda (R$)','0,00')}${S('Unidade',['un','kg'])}${Ph('Estoque mínimo','0')}${save('Produto cadastrado','p03')}</div>`],
+
+p05:['Categorias','Estoque › Categorias','p05',['+ Nova categoria','m-cat'],`${bar('<input placeholder="Buscar categoria">')}${T(['Nome','Descrição','Produtos','Tarefas recorrentes'],[['p06','',LAT,'Leite, iogurte, queijos','5','2 (2 ligadas)'],['','',GRA,'Arroz, feijão, biscoitos','3','0'],['','',CON,'Carnes e vegetais congelados','1','2 (1 ligada)']])}`],
+
+p06:['Detalhe da categoria','Estoque › Categorias › Laticínios','p05',['Editar','m-cat-ed'],`<div class="card">${LAT} Leite, iogurte, queijos <button class="btn d" data-modal="m-del-cat">Excluir</button></div>
+${tabs(['Produtos (5)','Tarefas recorrentes (2)'])}${pane(0,`${note('Cada produto pertence a uma só categoria. Para mudar, edite o produto.')}${T(['Produto','Código','Estoque disponível'],[['p04','',L,'7891000100103','120'],['','',IO,'7891000100110','0 (72 em recall)'],['','',LD,'7891000100141','0 (40 vencidas)'],['','',QM,'7891000100127','0'],['','',QP,'7891000100134','30']])}`)}
+${pane(1,`${bar('<button class="btn p" data-go="tr2">+ Nova tarefa recorrente</button>')}${T(['Tarefa recorrente','Gatilho','Ação','Status'],[['tr2','','Retirar laticínios da prateleira','1 dia antes do vencimento','Retirar da prateleira',st.lg],['','','Desconto de laticínios','3 dias antes do vencimento','Aplicar desconto de 30%',st.lg]])}`)}`],
+
+p07:['Lotes','Estoque › Lotes','p07',0,`<div class="alert wa">Lotes não são cadastrados à mão: nascem da conferência de uma compra. <a href="#c01"><u>Ir para Compras</u></a></div>
+${bar('<input placeholder="Produto ou nº do lote">','<select><option>Categoria</option></select>','<select><option>Fornecedor</option></select>','<select><option>Status</option><option>Ativo</option><option>Perto do vencimento</option><option>Vencido</option><option>Bloqueado</option><option>Em recall</option><option>Esgotado</option></select>','<select><option>Ordem: FEFO (vence primeiro)</option><option>Data de entrega</option></select>')}
+${T(['Saída','Lote','Produto','Compra','Entrega','Qtd','Validade','Dias','Status'],[
+['','','—','L2310-900',LD,'C-001','03/11/2026','40','16/11/2026','−2',st.v],
+['p08','','1º','L2311-045',L,'C-004','11/11/2026','120','21/11/2026','3',st.w],
+['p08r','hl','—','L2311-051',IO,'C-004','11/11/2026','72','23/11/2026','5',st.r],
+['','','2º','L2310-112',FR,'C-003','10/11/2026','60','25/11/2026','7',st.w],
+['','','3º','L2311-020',QP,'C-004','11/11/2026','30','28/11/2026','10',st.a],
+['','','4º','L2310-070',AR,'C-002','05/11/2026','18','15/03/2027','117',st.a]])}
+${note('Saída FEFO: o lote que vence primeiro sai primeiro. Lotes vencidos, bloqueados ou em recall ficam fora da ordem de saída. “Perto do vencimento” = faltam 7 dias ou menos. Lotes esgotados (ex.: L2310-033) só aparecem com o filtro Esgotado.')}
+${note('A quantidade do lote muda por descarte, devolução e recall. Saída por venda está fora do escopo (decisão a confirmar com o professor).')}`],
+
+p08:['Detalhe do lote','Estoque › Lotes › L2311-045','p07',0,`<div class="ph"><h3>L2311-045 · ${L} ${st.w}</h3><div><button class="btn" data-modal="m-edit-lote">Editar</button> <button class="btn" data-modal="m-block">Bloquear</button> <button class="btn d" data-modal="m-desc">Registrar descarte</button></div></div>
+<div class="grid"><div class="card"><small>Quantidade</small><b class="n">120</b><small>recebidas 120</small></div><div class="card"><small>Validade</small><b class="n">21/11</b></div><div class="card"><small>Dias restantes</small><b class="n">3</b></div><div class="card"><small>Ordem de saída (FEFO)</small><b class="n">1º</b></div>
+<div class="card"><small>Compra · Entrega</small><br>C-004 · 11/11/2026<br>${FB}</div><div class="card"><small>Locais</small><br>Área de vendas: 80<br>Depósito: 40</div>
+<div class="card"><small>Preço final</small><b class="n">R$ 3,65</b><small>R$ 5,49 − 30% (lote) − 5% (categoria)</small></div></div>
+<div class="card"><h4>Categoria e tarefas recorrentes</h4>${LAT} Desconto de 30% 3 dias antes (18/11 · feita) · Retirar da prateleira 1 dia antes (20/11)</div>
+<div class="card"><h4>Linha do tempo</h4><div class="tl"><span class="on">Recebido (C-004 · 11/11)</span><span class="on">Perto do vencimento (14/11)</span><span class="on">Desconto aplicado (18/11)</span><span>Retirada da prateleira (20/11)</span><span>Vencido (21/11)</span></div></div>
+<p><a href="#tl1"><u>Tarefas deste lote</u></a> · <a href="#p14"><u>Promoções</u></a></p>`],
+
+p08r:['Detalhe do lote','Estoque › Lotes › L2311-051','p07',0,`<div class="ph"><h3>L2311-051 · ${IO} ${st.r}</h3><div><button class="btn" disabled>Editar</button> <button class="btn" disabled>Bloquear</button> <button class="btn d" disabled>Registrar descarte</button></div></div>
+<div class="alert ba">Lote em recall (<a href="#p18"><u>RC-2026-0412</u></a>): não pode ser editado, fica fora da ordem de saída e de qualquer promoção, inclusive a de categoria “Mês dos Laticínios”.</div>
+<div class="grid"><div class="card"><small>Quantidade</small><b class="n">72</b><small>recebidas 72 de 80 previstas</small></div><div class="card"><small>Validade</small><b class="n">23/11</b></div><div class="card"><small>Compra · Entrega</small><br>C-004 · 11/11/2026<br>${FB}</div><div class="card"><small>Locais</small><br>Câmara fria: 48<br>Área de vendas: 24</div></div>
+<div class="card"><h4>Linha do tempo</h4><div class="tl"><span class="on">Recebido (C-004 · 11/11)</span><span class="on">Perto do vencimento (16/11)</span><span class="on">Em recall (17/11)</span><span>Recolhido</span></div></div>`],
+
+p10:['Painel de validade','Estoque › Validade','p10',0,`${bar('<select><option>Categoria</option><option>Laticínios</option><option>Grãos</option><option>Congelados</option></select>')}
+<div class="kan">
+${kc('Vencido',1,kcard('p07',LD,'L2310-900','40 un · venceu em 16/11',B('ba','Tarefa de retirada atrasada'),bDsc))}
+${kc('Até 7 dias',2,kcard('p08',L,'L2311-045','120 un · 3 dias',B('ok','Promoção ativa (tarefa recorrente)'),bBlk+' '+bDsc)+kcard('p07',FR,'L2310-112','60 un · 7 dias',B('in','Tarefa de revisão hoje'),bPromo+' '+bBlk+' '+bDsc))}
+${kc('8 a 15 dias',1,kcard('p07',QP,'L2311-020','30 un · 10 dias','',bPromo+' '+bBlk+' '+bDsc))}
+${kc('16 a 30 dias',0,'')}
+</div>
+${note('Lotes bloqueados ou em recall não aparecem aqui: ficam em Lotes e em Recalls (ex.: L2311-051). Lote vencido não pode receber promoção.')}`],
+
+ef1:['Itens em falta','Estoque › Itens em falta','ef1',0,`<p class="mu">Produtos ativos cujo estoque disponível está abaixo do estoque mínimo.</p>
+${T(['Produto','Categoria','Estoque disponível','Estoque mínimo','Falta','Compra pendente',''],[
+['','',AR,GRA,'18','50','32','C-006 (20/11)','<button class="btn" data-go="c03">Ver compra</button>'],
+['','',FJ,GRA,'0','40','40','C-006 (20/11)','<button class="btn" data-go="c03">Ver compra</button>'],
+['','',QM,LAT,'0','30','30','C-005 (hoje)','<button class="btn" data-go="p12">Conferir</button>'],
+['','',IO,LAT,'0 <small class="mu">(72 em recall)</small>','40','40','—','<button class="btn p" data-go="c02">Criar compra</button>'],
+['','',LD,LAT,'0 <small class="mu">(40 vencidas)</small>','30','30','—','<button class="btn p" data-go="c02">Criar compra</button>']])}
+${note('Produtos inativos (ex.: Biscoito Recheado 140g) não entram nesta lista.')}`],
+
+tr1:['Tarefas recorrentes','Estoque › Tarefas recorrentes','tr1',['+ Nova tarefa recorrente','tr2'],`<p class="mu">Uma tarefa recorrente gera, para cada lote da categoria, uma tarefa no dia em que faltam N dias para o vencimento (o gatilho).</p>
+${bar('<input placeholder="Buscar">','<select><option>Categoria</option></select>','<select><option>Ação</option></select>','<select><option>Status</option></select>')}
+${T(['Tarefa recorrente','Categoria','Gatilho','Ação','Status'],[['tr2','','Retirar laticínios da prateleira',LAT,'1 dia antes','Retirar da prateleira',st.lg],['','','Desconto de laticínios',LAT,'3 dias antes','Aplicar desconto de 30%',st.lg],['','','Revisão de congelados',CON,'7 dias antes','Revisar o lote',st.lg],['','','Bloquear congelados vencidos',CON,'No vencimento','Bloquear lote',st.dg]])}
+${note('Ao marcar a tarefa como feita, a ação é executada: “Aplicar desconto” cria a promoção do lote (do dia do gatilho até a véspera da retirada da prateleira); “Bloquear lote” bloqueia o lote. Lotes bloqueados ou em recall não geram tarefas.')}`],
+
+tr2:['Tarefa recorrente','Estoque › Tarefas recorrentes › Retirar laticínios da prateleira','tr1',0,`<div class="card">${F('Nome','Retirar laticínios da prateleira')}${S('Categoria',['Laticínios','Grãos','Congelados'])}${F('Gatilho: dias antes do vencimento','1')}${S('Ação',['Retirar da prateleira','Revisar o lote','Aplicar desconto (%)','Bloquear lote'])}${Ph('Desconto (%) — só para a ação de desconto','1 a 90')}
+<div class="f"><span>Status</span><label><input type="checkbox" checked> Tarefa recorrente ligada</label></div>${save('Tarefa recorrente salva','tr1')}</div>`],
+
+tl1:['Lista de tarefas','Estoque › Lista de tarefas','tl1',0,`${tabs(['Hoje (2)','Atrasadas (1)','Feitas (4)'])}
+${pane(0,T(['Tarefa','Lote','Produto','Validade','Prazo','Origem','Status',''],[['','','Revisar o lote','L2310-112',FR,'25/11/2026','18/11','Revisão de congelados',st.fa,mf],['','','Aplicar desconto de 30%','L2311-045',L,'21/11/2026','18/11','Desconto de laticínios',st.fe,'<span class="mu">Feita às 07:40 · criou a promoção</span>']]))}
+${pane(1,T(['Tarefa','Lote','Produto','Validade','Prazo','Origem','Status',''],[['','','Retirar da prateleira','L2310-900',LD,'16/11/2026','15/11','Retirar laticínios da prateleira',st.at,mf]]))}
+${pane(2,T(['Tarefa','Lote','Produto','Prazo','Feita em','Status'],[['','','Aplicar desconto de 30%','L2311-045',L,'18/11','18/11',st.fe],['','','Retirar da prateleira','L2310-033',IO,'15/11','15/11',st.fe],['','','Aplicar desconto de 30%','L2310-033',IO,'13/11','13/11',st.fe],['','','Aplicar desconto de 30%','L2310-900',LD,'13/11','13/11',st.fe]]))}
+${note('A tarefa é gerada no dia do gatilho (validade − N dias), com prazo nesse mesmo dia. Cada lote recebe no máximo uma tarefa de cada tarefa recorrente: a geração não duplica tarefas.')}`],
+
+/* ---------- Comercial ---------- */
+p14:['Promoções','Comercial › Promoções','p14',['+ Nova promoção','p15'],`${tabs(['Ativas (2)','Agendadas (1)','Encerradas (2)'])}
+${pane(0,T(['Nome','Alvo','Desconto','Vigência','Origem','Status',''],[['','','Validade Leite Integral','Lote L2311-045','30%','18–19/11','Tarefa recorrente',st.a,'<button class="btn" data-modal="m-enc-promo">Encerrar</button>'],['','','Mês dos Laticínios','Categoria Laticínios <small class="mu">(exceto L2311-051, em recall)</small>','5%','01–30/11','Manual',st.a,'<button class="btn" data-go="p15e">Editar</button> <button class="btn" data-modal="m-enc-promo">Encerrar</button>']]))}
+${pane(1,T(['Nome','Alvo','Desconto','Vigência','Origem','Status',''],[['','','Semana do Arroz','Produto '+AR,'10%','20–27/11','Manual',st.ag,'<button class="btn" data-go="p15e">Editar</button> <button class="btn" data-modal="m-can-promo">Cancelar</button>']]))}
+${pane(2,T(['Nome','Alvo','Desconto','Vigência','Origem','Status'],[['','','Validade Leite Desnatado','Lote L2310-900','30%','13–14/11','Tarefa recorrente',st.enc],['','','Validade Iogurte','Lote L2310-033','30%','13–14/11','Tarefa recorrente',st.enc]]))}
+${note('Promoção gerada por tarefa recorrente não é editada, só encerrada. Encerrar ou cancelar não volta atrás.')}${note('Descontos se acumulam em sequência (lote → produto → categoria): o Leite L2311-045 sai de R$ 5,49 por R$ 3,65. Regra proposta: confirmar com o grupo.')}`],
+
+p15:['Nova promoção','Comercial › Promoções › Nova','p14',0,`<div class="card">${F('Nome','Validade Peito de Frango')}<div class="f"><span>Tipo de alvo</span><div class="bar"><button class="btn">Categoria</button><button class="btn">Produto</button><button class="btn p">Lote</button></div></div>
+${F('Alvo','L2310-112 · '+FR,'Já existe uma promoção ativa para este lote','L2311-045 · '+L)}${F('Desconto (%)','20','O desconto deve estar entre 1% e 90%','95')}${F('Início','19/11/2026')}${F('Fim','24/11/2026','O fim deve ser depois do início','18/11/2026')}
+${note('Com alvo Categoria ou Produto, lotes vencidos, bloqueados ou em recall ficam fora automaticamente (ex.: Laticínios → L2311-051 fica fora).')}${save('Promoção salva','p14')}</div>`],
+
+p15e:['Editar promoção','Comercial › Promoções › Semana do Arroz','p14',0,`<div class="card">${F('Nome','Semana do Arroz')}<div class="f"><span>Tipo de alvo</span><div class="bar"><button class="btn">Categoria</button><button class="btn p">Produto</button><button class="btn">Lote</button></div></div>
+${F('Alvo',AR)}${F('Desconto (%)','10','O desconto deve estar entre 1% e 90%','0')}${F('Início','20/11/2026')}${F('Fim','27/11/2026')}
+${note('Só promoções agendadas ou ativas criadas manualmente podem ser editadas.')}${save('Promoção atualizada','p14')}</div>`],
+
+/* ---------- Comercial: vendas ---------- */
+cx1:['Caixa','Caixa','',0,`<div class="pdvtop"><b>📦 LoteTag · Caixa 01</b><small>Perfil: Caixa · Venda V-0001 aberta às 09:12 · Hoje: qua, 18/11/2026</small><span class="sp"></span><button class="btn nt">Mostrar regras</button><button class="btn vt">Mostrar validações</button><button class="btn" data-modal="m-preco">Consultar preço</button><a class="btn" href="#p01">Sair</a></div>
+<div class="pdv"><div>
+<div class="card"><div class="leitura">${F('Código de barras','7891000400408','Iogurte de Morango 170g: nenhum lote disponível para venda (L2311-051 em recall)','7891000100110')}<label class="f" style="max-width:110px;flex:0"><span>Quantidade</span><input value="1"></label><button class="btn p" data-toast="Item adicionado">Adicionar</button></div></div>
+${T(['Produto','Lote (FEFO)','Qtd','Preço','Subtotal',''],[
+['','',L,'L2311-045','2','<s class="mu">R$ 5,49</s> R$ 3,65','R$ 7,30','<button class="btn" data-toast="Item cancelado">Cancelar item</button>'],
+['','',FR,'L2310-112','1','R$ 21,90','R$ 21,90','<button class="btn" data-toast="Item cancelado">Cancelar item</button>'],
+['','',QP,'L2311-020','1','<s class="mu">R$ 27,90</s> R$ 26,51','R$ 26,51','<button class="btn" data-toast="Item cancelado">Cancelar item</button>'],
+['','',AR,'L2310-070','1','R$ 28,90','R$ 28,90','<button class="btn" data-toast="Item cancelado">Cancelar item</button>']])}
+${note('O lote é escolhido pela ordem FEFO e o preço é o preço final daquele lote: Leite (L2311-045) com 30% da promoção do lote e 5% de “Mês dos Laticínios”; Queijo Prato com os 5% da categoria; “Semana do Arroz” só começa em 20/11. Lote vencido, bloqueado ou em recall não é vendido. A baixa nos lotes acontece ao fechar a venda.')}
+</div>
+<div><div class="card"><small class="mu">Total da venda V-0001 · 5 unidades</small><b class="total">R$ 84,61</b>
+<span class="mu">Forma de pagamento</span><div class="pag"><button class="btn">Dinheiro</button><button class="btn">Cartão de débito</button><button class="btn">Cartão de crédito</button><button class="btn p">Pix</button></div>
+<div class="alert ba vmsg">Escolha a forma de pagamento para fechar a venda.</div>
+<a class="btn g" href="#cx1" data-toast="Venda V-0001 fechada no Pix · baixa feita nos lotes (FEFO)">Fechar a venda</a>
+${note('Fora do escopo (decisões D30 e D31): integração com maquininha, banco ou Pix real, e emissão da NFC-e.')}</div></div></div>`],
+
+vd1:['Vendas','Comercial › Vendas','vd1',['Abrir o caixa','cx1'],`${tabs(['Abertas (1)','Fechadas hoje (0)'])}
+${pane(0,T(['Venda','Caixa','Aberta às','Itens','Total parcial','Situação'],[['cx1','','V-0001','Caixa 01','09:12','5 un','R$ 84,61',B('wa','Aberta')]]))}
+${pane(1,'<div class="card mu">Nenhuma venda fechada hoje. O caixa abriu às 09:12.</div>')}
+<div class="grid"><div class="card"><small>Dinheiro</small><b class="n">R$ 0,00</b></div><div class="card"><small>Cartão de débito</small><b class="n">R$ 0,00</b></div><div class="card"><small>Cartão de crédito</small><b class="n">R$ 0,00</b></div><div class="card"><small>Pix</small><b class="n">R$ 0,00</b></div></div>
+${note('O gerente acessa tudo e também pode vender (botão “Abrir o caixa”). Venda fechada não é cancelada nesta versão. Os totais por forma de pagamento contam só vendas fechadas.')}`],
+
+/* ---------- Qualidade ---------- */
+p16:['Recalls','Qualidade › Recalls','p16',['+ Registrar recall','p17'],`${tabs(['Abertos (1)','Encerrados (0)'])}${pane(0,T(['Comunicado','Origem','Produto','Lotes','Gravidade','Etapa','Data'],[['p18','','RC-2026-0412','Anvisa',IO,'1',B('ba','Alta'),'Recolhendo','17/11/2026']]))}${pane(1,'<div class="card mu">Nenhum recall encerrado</div>')}`],
+
+p17:['Registrar recall','Qualidade › Recalls › Novo','p16',0,`${tabs(['1 Comunicado','2 Lotes comprados','3 Bloqueio','4 Confirmação'])}
+${pane(0,`<div class="card">${S('Origem',['Anvisa','Fabricante','Cooperativa'])}${F('Nº do comunicado','RC-2026-0412','Já existe um recall com este número')}${S('Tipo',['Voluntário','Determinado'],1)}${S('Produto',[IO,L,LD,QM,QP])}${F('Motivo','Suspeita de contaminação microbiológica')}${S('Gravidade',['Alta','Média','Baixa'])}<input type="file"></div>${bar(nxt(1))}`)}
+${pane(1,`<p class="mu">Lotes do produto recebidos em compras. Selecione os afetados.</p>${T(['','Lote','Compra','Entrega','Validade','Qtd em estoque','Status'],[['','','☑','L2311-051','C-004','11/11/2026','23/11/2026','72',st.w],['','','☐','L2310-033','C-001','03/11/2026','16/11/2026','0',st.es]])}${note('Estado vazio: “Nenhum lote deste produto foi comprado”.')}${bar(nxt(0,'‹ Voltar',''),nxt(2))}`)}
+${pane(2,`<div class="card">Serão bloqueados: <b>1 lote (72 un)</b>.<br>Promoções de lote a encerrar: nenhuma.<br>O lote sai da promoção de categoria “Mês dos Laticínios”.<br>Tarefas pendentes do lote: nenhuma.</div>${bar(nxt(1,'‹ Voltar',''),'<button class="btn d" data-next="3" data-toast="Lote L2311-051 bloqueado">Bloquear lotes</button>')}`)}
+${pane(3,`<div class="card">✅ Recall RC-2026-0412 registrado e lote L2311-051 bloqueado. <a href="#p18"><u>Ir para o acompanhamento</u></a></div>`)}`],
+
+p18:['Detalhe do recall','Qualidade › Recalls › RC-2026-0412','p16',['Encerrar recall','toast',true,'Recolha todas as unidades e escolha o destino para encerrar'],`<div class="alert ba"><b>RC-2026-0412</b> · Anvisa · ${IO} · lote L2311-051 (C-004) · Gravidade alta</div>
+<div class="card"><div class="tl"><span class="on">Registrado</span><span class="on">Bloqueado</span><span class="on">Recolhendo</span><span>Encerrado</span></div></div>
+${T(['Local','A recolher','Recolhida','Falta','Concluído'],[['','','Câmara fria','48','34','14','☐'],['','','Área de vendas','24','24','0','☑']])}
+<div class="card" style="max-width:420px">${F('Recolher agora (Câmara fria)','14','Não pode passar do que falta recolher (14)','20')}<button class="btn" data-toast="Recolhimento registrado">Registrar recolhimento</button></div>
+<div class="card">58 de 72 unidades recolhidas<div class="bar2"><i style="width:81%"></i></div><br>${S('Destino final',['— escolher —','Devolução ao fornecedor','Descarte'])}${note('Com “Devolução ao fornecedor”, é gerada a devolução ligada à compra C-004 com motivo Recall.')}</div>
+<div class="alert wa">Para encerrar: recolha todas as unidades (faltam 14) e escolha o destino final.</div>`],
+
+dv1:['Devoluções','Qualidade › Devoluções','dv1',['+ Registrar devolução','dv2'],`${tabs(['Abertas (1)','Enviadas (1)','Concluídas (1)'])}
+${bar('<input placeholder="Nº, compra ou produto">','<select><option>Motivo</option></select>','<a class="btn" href="#p19">Relatório</a>')}
+${pane(0,T(['Devolução','Compra','Fornecedor','Produto','Lote','Qtd','Motivo','Status',''],[['','','DV-007','C-004',FB,QM,'—','40','Recusado na conferência',st.ab,'<button class="btn" data-toast="DV-007 enviada ao fornecedor">Marcar como enviada</button>']]))}
+${pane(1,T(['Devolução','Compra','Fornecedor','Produto','Lote','Qtd','Motivo','Status',''],[['','','DV-006','C-003',FS,FR,'L2310-112','12','Avariado',st.en,'<button class="btn" data-toast="DV-006 concluída">Concluir</button>']]))}
+${pane(2,T(['Devolução','Compra','Fornecedor','Produto','Lote','Qtd','Motivo','Status'],[['','','DV-005','C-002',GS,AR,'L2310-070','2','Avariado',st.cc]]))}
+${note('A situação só avança: Aberta → Enviada ao fornecedor → Concluída.')}`],
+
+dv2:['Registrar devolução','Qualidade › Devoluções › Nova','dv1',0,`<div class="card">${S('Compra',['C-004 · '+FB+' · 11/11/2026','C-003 · '+FS+' · 10/11/2026','C-002 · '+GS+' · 05/11/2026'])}${S('Produto (recebido nesta compra)',[L,IO,QP])}${F('Quantidade','10','Máximo permitido: 120 (recebido 120 − já devolvido 0)','130')}${S('Motivo',['— escolher —','Avariado','Vencido','Recall','Recusado na conferência','Outro'],1,'Informe o motivo',0)}${Ph('Observação')}
+<div class="card"><h4>Situação</h4><div class="tl"><span class="on">Aberta</span><span>Enviada ao fornecedor</span><span>Concluída</span></div><p class="mu">A situação só avança, nunca volta.</p></div>${save('Devolução registrada','dv1')}</div>`],
+
+p19:['Relatório de devoluções','Qualidade › Devoluções › Relatório','dv1',['Exportar','toast',false,'Relatório exportado'],`${bar('<input value="01/11/2026 – 18/11/2026">','<select><option>Produto</option></select>','<select><option>Categoria</option></select>','<select><option>Motivo</option></select>','<label><input type="checkbox"> Ligadas a recall</label>')}
+<div class="grid"><div class="card"><small>Devoluções</small><b class="n">3</b></div><div class="card"><small>Unidades</small><b class="n">54</b></div><div class="card"><small>Valor devolvido (custo de compra)</small><b class="n">R$ 703,20</b></div><div class="card"><small>Motivo mais comum</small><b class="n">Avariado</b><small>2 de 3 devoluções</small></div></div>
+<div class="grid"><div class="card"><h4>Unidades por motivo</h4>${hbar('Recusado na conferência · 40 un',40,40)}${hbar('Avariado · 14 un',14,40)}</div><div class="card"><h4>Devoluções por semana</h4>${hbar('02–08/11 · 1',1,2)}${hbar('09–15/11 · 2',2,2)}${hbar('16–18/11 · 0',0,2)}</div></div>
+${T(['Data','Devolução','Produto','Lote','Motivo','Qtd','Valor'],[['','','05/11','DV-005',AR,'L2310-070','Avariado','2','R$ 43,20'],['','','10/11','DV-006',FR,'L2310-112','Avariado','12','R$ 192,00'],['','','11/11','DV-007',QM,'— (não virou lote)','Recusado na conferência','40','R$ 468,00']])}
+${note('O valor usa o custo unitário da compra, não o preço de venda. Estado vazio: “Nenhuma devolução no período”.')}`]
+};
+const M={
+'m-cat':['Nova categoria',F('Nome','Hortifrúti','Já existe uma categoria com este nome','Laticínios')+F('Descrição','Frutas, legumes e verduras'),'Salvar','p','Categoria salva'],
+'m-cat-ed':['Editar categoria',F('Nome','Laticínios')+F('Descrição','Leite, iogurte, queijos'),'Salvar','p','Categoria salva'],
+'m-del-cat':['Excluir categoria','<div class="alert ba">Não é possível excluir: a categoria Laticínios tem 5 produtos. Mova os produtos para outra categoria antes.</div>',''],
+'m-forn':['Editar fornecedor',F('Nome',FB)+F('CNPJ','12.345.678/0001-90','CNPJ já cadastrado para outro fornecedor (CD Caruaru)','98.765.432/0001-10')+F('Contato','(81) 3333-1000'),'Salvar','p','Fornecedor salvo'],
+'m-forn-n':['Novo fornecedor',Ph('Nome')+Ph('CNPJ','00.000.000/0000-00')+Ph('Contato','(81) 0000-0000'),'Salvar','p','Fornecedor cadastrado'],
+'m-del-forn':['Excluir fornecedor','<div class="alert ba">Não é possível excluir: este fornecedor tem compras registradas.</div>',''],
+'m-cancel':['Cancelar compra',`<p>A compra C-006 (${GS}) está pendente e será cancelada. Uma compra cancelada não volta a ficar pendente.</p>`,'Cancelar compra','d','Compra C-006 cancelada'],
+'m-block':['Bloquear lote',Ph('Motivo','Ex.: embalagem danificada')+'<p class="mu">Lote bloqueado sai da ordem de saída e das promoções, não gera tarefas e não pode ser editado.</p>','Bloquear','d','Lote bloqueado'],
+'m-desc':['Registrar descarte',F('Quantidade','5','O descarte não pode ser maior que a quantidade do lote','130')+S('Motivo',['Vencido','Avariado'],1)+Ph('Observação'),'Registrar','d','Descarte registrado'],
+'m-edit-lote':['Editar lote L2311-045','<p class="mu">Nº do lote, validade e quantidade vêm da conferência e não são editados aqui.</p>'+F('Área de vendas (un)','80')+F('Depósito (un)','40','A soma dos locais deve ser igual à quantidade do lote (120)','50')+Ph('Observação'),'Salvar','p','Lote atualizado'],
+'m-enc-promo':['Encerrar promoção','<p>A promoção deixa de valer hoje (18/11) e vai para Encerradas. Uma promoção encerrada não volta a ficar ativa.</p>','Encerrar','d','Promoção encerrada'],
+'m-can-promo':['Cancelar promoção','<p>A promoção “Semana do Arroz” ainda não começou e será cancelada.</p>','Cancelar promoção','d','Promoção cancelada'],
+'m-preco':['Consultar preço',F('Código de barras','7891000100103')+'<div class="card"><b>'+L+'</b><br>Lote de saída (FEFO): L2311-045<br><s class="mu">R$ 5,49</s> <b>R$ 3,65</b><br><small class="mu">−30% Validade Leite Integral (lote) · −5% Mês dos Laticínios (categoria)</small></div>',''],
+'m-bell':['Notificações',NV+NR+NT+NF+NC+'<a class="btn" href="#p13">Ver todas</a>','']
+};
+const menu=[['','Início','p02'],['','Notificações','p13'],['Estoque'],['','Compras','c01'],['','Fornecedores','f01'],['','Produtos','p03'],['','Categorias','p05'],['','Lotes','p07'],['','Validade','p10'],['','Itens em falta','ef1'],['','Tarefas recorrentes','tr1'],['','Lista de tarefas','tl1'],['Comercial'],['','Promoções','p14'],['','Vendas','vd1'],['Qualidade'],['','Recalls','p16'],['','Devoluções','dv1']];
+const $=s=>document.querySelector(s);
+$('#menu').innerHTML='<div class="logo">📦 LoteTag</div>'+menu.map(m=>m.length==1?`<h6>${m[0]}</h6>`:`<a href="#${m[2]}" data-m="${m[2]}">${m[1]}</a>`).join('');
+$('#login').innerHTML=P.p01[4];$('#login').id='pg-p01';
+$('#caixa').innerHTML=P.cx1[4];$('#caixa').id='pg-cx1';
+const act=p=>{if(!p[3])return '';const[l,tg,dis,x]=p[3];const a=tg.startsWith('m-')?`data-modal="${tg}"`:tg=='toast'?`data-toast="${x||'Feito'}"`:`data-go="${tg}"`;return `<button class="btn p" ${dis?`disabled title="${x||''}"`:''} ${a}>${l}</button>`};
+$('#views').innerHTML=Object.keys(P).filter(k=>k!='p01'&&k!='cx1').map(k=>{const p=P[k];return `<section class="pg" id="pg-${k}" hidden><div class="ph"><h2>${p[0]}</h2>${act(p)}</div>${p[4]}</section>`}).join('');
+const login=$('#pg-p01'),caixa=$('#pg-cx1');
+function applyVal(root=document){const on=document.body.classList.contains('val');
+  root.querySelectorAll('[data-bad]').forEach(x=>{const v=on?x.dataset.bad:x.dataset.ok;if(x.tagName=='SELECT')x.selectedIndex=+v;else if(x.tagName=='INPUT')x.value=v;else x.textContent=v});
+  document.querySelectorAll('.vt').forEach(b=>b.textContent=on?'Ocultar validações':'Mostrar validações')}
+function route(){
+  let id=location.hash.slice(1);if(!P[id])id='p01';
+  closeM();
+  login.hidden=id!='p01';caixa.hidden=id!='cx1';$('#shell').hidden=id=='p01'||id=='cx1';
+  document.querySelectorAll('.pg').forEach(s=>s.hidden=s.id!='pg-'+id);
+  document.querySelectorAll('[data-m]').forEach(a=>a.classList.toggle('on',a.dataset.m==P[id][2]));
+  $('#tt').textContent=P[id][0];$('#cr').textContent=P[id][1];window.scrollTo(0,0);
+}
+function openM(k){const m=M[k];$('#mask').innerHTML=`<div class="card"><h3>${m[0]}</h3>${m[1]}<div class="bar" style="margin-top:12px"><button class="btn" data-close>Fechar</button>${m[2]?`<button class="btn ${m[3]||'p'}" data-close data-toast="${m[4]||'Feito'}">${m[2]}</button>`:''}</div></div>`;applyVal($('#mask'));$('#mask').hidden=false}
+function closeM(){$('#mask').hidden=true}
+function toast(t){const e=document.createElement('div');e.id='toast';e.textContent='✔ '+t;document.body.appendChild(e);setTimeout(()=>e.remove(),2200)}
+document.addEventListener('click',e=>{
+  const t=e.target;
+  if(t.closest('.vt')){document.body.classList.toggle('val');applyVal();return}
+  if(t.closest('.nt')){const on=document.body.classList.toggle('notes');document.querySelectorAll('.nt').forEach(b=>b.textContent=on?'Ocultar regras':'Mostrar regras');return}
+  const nx=t.closest('[data-next]');if(nx){if(nx.dataset.toast)toast(nx.dataset.toast);nx.closest('.pg').querySelector(`.tabs [data-t="${nx.dataset.next}"]`).click();return}
+  const tb=t.closest('[data-t]');if(tb){const sc=tb.closest('.pg');tb.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b==tb));sc.querySelectorAll('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!=tb.dataset.t);return}
+  if(t===$('#mask')||t.closest('[data-close]')){const x=t.closest('[data-toast]');if(x)toast(x.dataset.toast);closeM();return}
+  const m=t.closest('[data-modal]');if(m){openM(m.dataset.modal);return}
+  const ts=t.closest('[data-toast]');if(ts){toast(ts.dataset.toast)}
+  if(t.closest('a,button,input,select,label'))return;
+  const g=t.closest('[data-go]');if(g)location.hash=g.dataset.go;
+});
+document.addEventListener('click',e=>{const g=e.target.closest('button[data-go]');if(g&&!g.disabled)location.hash=g.dataset.go});
+addEventListener('hashchange',route);route();
+</script>
+</body>
+</html>

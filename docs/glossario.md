@@ -1,10 +1,8 @@
-# Glossário — linguagem onipresente do LoteTag
+# Glossário — linguagem onipresente do Supermercado Cooperativa
 
 Todo nome usado no CML, no código, nos arquivos `.feature` e nas telas sai desta tabela. Se um termo mudar durante a programação, ele muda aqui primeiro (responsável: Pessoa 2).
 
-Convenção de código: classes de domínio em português, iguais ao termo (ex.: `Lote`, `Compra`, `TarefaRecorrente`); termos técnicos de infraestrutura em inglês (`Repository`, `Controller`).
-
-Subdomínios: **Estoque** (principal: categoria, produto, fornecedor, compra, lote, tarefa recorrente), **Qualidade** (suporte: recall, devolução) e **Comercial** (suporte: promoção e venda). A coluna Contexto indica o subdomínio; "Compartilhado" é o módulo dominio-compartilhado.
+Convenção de código: classes de domínio em português, iguais ao termo (ex.: `Sku`, `Lote`, `RegraEdr`); termos técnicos de infraestrutura em inglês (`Repository`, `Controller`).
 
 Data de referência dos exemplos: **quarta, 18/11/2026** (a mesma do protótipo).
 
@@ -12,10 +10,12 @@ Data de referência dos exemplos: **quarta, 18/11/2026** (a mesma do protótipo)
 
 | Termo | Definição | Não usar | Exemplo | Contexto |
 |---|---|---|---|---|
-| Gerente | Usuário responsável pela loja. Faz compras, confere recebimentos, cuida da validade, trata recalls, cria promoções e também pode vender no caixa. | Administrador | "O gerente conferiu a compra C-005." | Compartilhado |
-| Caixa | Usuário que registra as vendas no caixa da loja: lê o código de barras, consulta preço, cancela item antes de fechar e fecha a venda. Não acessa compras, lotes, recall nem promoções. | Operador, atendente | "O caixa fechou a venda V-0001." | Compartilhado |
-| Perfil | Papel do usuário no login: Caixa ou Gerente. Decide o que cada um vê e pode fazer. | Permissão, nível | "Entrou com perfil Caixa." | Compartilhado |
-| Notificação | Aviso do sistema ao gerente sobre algo que pede atenção. Pode ser lida ou arquivada. Não é uma tarefa. | Alerta (quando for tarefa) | "Notificação: o lote L2310-112 ficou perto do vencimento." | Compartilhado |
+| Gerente / Dono da Loja | Usuário responsável pela gestão da loja: cadastro de regras EDR, validação de sugestões de reposição, recalls, devoluções e promoções. Também pode vender no PDV. | Administrador, gestor | "O gerente aprovou a requisição de loja." | Compartilhado |
+| Operador de Caixa | Usuário de frente de caixa (PDV): registra sell-outs, consulta preço, cancela item antes de fechar. Não acessa regras, reposição nem recall. | Caixa, operador, atendente | "O operador de caixa fechou a venda V-0001." | Compartilhado |
+| Perfil | Papel do usuário no login: Gerente ou Operador de Caixa. Decide o que cada um vê e pode fazer. | Permissão, nível | "Entrou com perfil Gerente." | Compartilhado |
+| Cooperativa | Ambiente regulatório da loja. Não é um usuário logado. Define regras de negócio no código (ex: teto máximo de desconto de 90%, regras sanitárias ANVISA). A loja compra dos CDs da cooperativa. | Fornecedor, gestor da cooperativa | "A cooperativa estabelece o limite de desconto." | Compartilhado |
+| CD (Centro de Distribuição) | Centro de distribuição da cooperativa de quem a loja compra. Identificado por CNPJ único. | Fornecedor, armazém | "CD Recife, CNPJ 12.345.678/0001-90." | Compartilhado |
+| Notificação | Aviso do sistema ao gerente sobre algo que pede atenção. Pode ser lida ou arquivada. Não é uma tarefa EDR. | Alerta | "Notificação: lote L2311-045 perto do vencimento." | Compartilhado |
 
 ## Estoque — compras e fornecedores
 

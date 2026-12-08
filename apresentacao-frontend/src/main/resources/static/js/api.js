@@ -35,11 +35,11 @@ const api = (function () {
 		return dados;
 	}
 
+	// Aula 12: leituras são GET; toda escrita é POST com caminho de verbo
+	// (criacao, {id}/salvar, {id}/<acao>). Não há PUT nem DELETE.
 	return {
-		obter: url => requisitar('GET', url),
-		criar: (url, corpo) => requisitar('POST', url, corpo),
-		alterar: (url, corpo) => requisitar('PUT', url, corpo),
-		remover: url => requisitar('DELETE', url),
+		obter: caminho => requisitar('GET', caminho),
+		executar: (caminho, corpo) => requisitar('POST', caminho, corpo),
 		sucesso: texto => aviso(texto, false),
 		erro: texto => aviso(texto, true)
 	};

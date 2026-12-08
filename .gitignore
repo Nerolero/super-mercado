@@ -5,3 +5,5 @@ dados/
 .idea/
 *.iml
 .vscode/
+CLAUDE.local.md
+local/

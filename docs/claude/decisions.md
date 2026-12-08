@@ -18,21 +18,21 @@ Format: `D<n> [OPEN|DONE] topic — answer (source)`. OPEN = ask the user before
 - D11 [DONE] Web — static HTML/CSS/JS pages split from the prototype, served by Spring Boot, calling the REST API (no Angular). See `architecture.md` > Web layer
 - D12 [DONE] I am Pessoa 2: quota = Lotes (M) + Produtos (B) + Inventário (B); extras in `projeto.md` (`dominio.md` §8)
 - D13 [DONE] Database — H2 file mode + Flyway now (no Docker on Luís's machine); PostgreSQL profile optional later. Java 21, Maven Wrapper
-- D14 [OPEN] Which ≥4 design patterns, in which features
-- D15 [DONE] `aplicacao` module = read side (Resumo projections), writes call domain services directly (professor's repo)
+- D14 [DONE] Which ≥4 design patterns, in which features — Luís: Iterator (OrdemDeSaida, Gerenciar Lotes) and Template Method (MovimentacaoDeLote, Controle de Inventário); William: Strategy, Decorator, Observer (Luís, 2026-12-08; decisoes D56)
+- D15 [DONE] `aplicacao` module — commands: controller → `XServicoAplicacao` (`@Transactional`) → domain service; queries: `XServicoAplicacao` → `XRepositorioAplicacao` with `XResumo` projections (L11/L12; Luís, 2026-12-08, replaces "writes call domain services directly"; decisoes D55)
 
 ## Open — conflicts between lesson rules and lesson code (ask once, apply everywhere)
 - D16 [DONE] Entity ID — always given at construction (`notNull(id, ...)`); services generate IDs (Luís, 2026-12-08; decisoes D48)
 - D17 [DONE] Time — inject `java.time.Clock` (services/entities receive it); tests fix it at 2026-11-18 (Luís, 2026-12-08; decisoes D49)
 - D18 [DONE] Rejection assertions — assert exception type + exact message (Luís, 2026-12-08; decisoes D50)
 - D19 [DONE] Missing aggregate — repository `obter` returns `Optional`; service rejects with a domain message (Luís, 2026-12-08; decisoes D51)
-- D20 [DONE] No pass-through services: services only for real domain behavior (Luís, 2026-12-08; decisoes D52)
+- D20 [DONE] No pass-through services: services only for real domain behavior (Luís, 2026-12-08; decisoes D52). Scope: bans *domain* services that only mirror a repository; *application* services (`XServicoAplicacao`) are required by the lessons (L11) and are not pass-through in this sense (clarified 2026-12-08)
 - D21 [DONE] Test doubles — Mockito (Luís, 2026-12-08; decisoes D53)
 - D22 [DONE] JPA — separate `<X>Jpa` classes + mapper in `infraestrutura`; domain keeps final fields, no empty constructors (Luís, 2026-12-08; decisoes D54)
 - D23 [DONE] External integrations — only GTIN check digit validated; CCG, NF-e XML, GS1 behind interfaces with simple impl (Luís, 2026-12-08; decisoes D42)
 - D24 [DONE] Lote quantity ownership — Rastreabilidade; Estoque context absorbed, saldo = sum of active lots (Luís, 2026-12-08; decisoes D35)
 - D25 [DONE] Source of truth for the domain — `docs/dominio.md` (NEW model, everything from the CD). Its open items P1–P10 are decisions too: ask before relying on any of them
-- D26 [OPEN] Design patterns — proposal in `docs/dominio.md` §7 (Observer, Strategy, Decorator, Iterator, Template Method); confirm owners
+- D26 [DONE] Design patterns — proposal in `docs/dominio.md` §7 (Observer, Strategy, Decorator, Iterator, Template Method); owners confirmed — covered by D14 (2026-12-08)
 - D27 [DONE] Old LoteTag docs removed/marked obsolete; dominio.md is the only domain source (2026-12-08; decisoes D33)
 - D28 [DONE] Subdomain types — core: Motor EDR, Rastreabilidade; supporting: Reposição, Comercial, Catálogo, Devoluções; generic: Vendas, Acesso (2026-12-08; decisoes D34)
 - D29 [DONE] Validade próxima N = 7 days (2026-12-08; decisoes D36)

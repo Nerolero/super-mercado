@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>br.edu.cesar.supermercado</groupId>
+    <artifactId>supermercado</artifactId>
+    <version>0.0.1-SNAPSHOT</version>
+    <packaging>pom</packaging>
+    <name>Supermercado Cooperado</name>
+
+    <!-- super-dominio-vendas-pdv/ fica de fora de propósito: Tomás vai mover o código para dominio-vendas. -->
+    <modules>
+        <module>pai</module>
+        <module>dominio-compartilhado</module>
+        <module>dominio-catalogo</module>
+        <module>dominio-rastreabilidade</module>
+        <module>dominio-reposicao</module>
+        <module>dominio-comercial</module>
+        <module>dominio-motor-edr</module>
+        <module>dominio-vendas</module>
+        <module>dominio-devolucoes</module>
+        <module>dominio-acesso</module>
+        <module>aplicacao</module>
+        <module>infraestrutura</module>
+        <module>apresentacao-frontend</module>
+        <module>apresentacao-backend</module>
+    </modules>
+</project>

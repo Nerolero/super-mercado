@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>br.edu.cesar.supermercado</groupId>
+        <artifactId>pai</artifactId>
+        <version>0.0.1-SNAPSHOT</version>
+        <relativePath>../pai</relativePath>
+    </parent>
+
+    <artifactId>aplicacao</artifactId>
+    <name>Supermercado - Aplicação</name>
+
+    <dependencies>
+        <dependency>
+            <groupId>br.edu.cesar.supermercado</groupId>
+            <artifactId>dominio-catalogo</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>br.edu.cesar.supermercado</groupId>
+            <artifactId>dominio-rastreabilidade</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>br.edu.cesar.supermercado</groupId>
+            <artifactId>dominio-reposicao</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>br.edu.cesar.supermercado</groupId>
+            <artifactId>dominio-comercial</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>br.edu.cesar.supermercado</groupId>
+            <artifactId>dominio-motor-edr</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>br.edu.cesar.supermercado</groupId>
+            <artifactId>dominio-vendas</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>br.edu.cesar.supermercado</groupId>
+            <artifactId>dominio-devolucoes</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>br.edu.cesar.supermercado</groupId>
+            <artifactId>dominio-acesso</artifactId>
+        </dependency>
+    </dependencies>
+</project>

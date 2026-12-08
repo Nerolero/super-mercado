@@ -45,3 +45,4 @@ Format: `D<n> [OPEN|DONE] topic — answer (source)`. OPEN = ask the user before
 - D36 [DONE] Inventory adjustment and loss write-off are Lote behaviors (`ajustarQuantidade`, `baixarPorPerda`), not separate aggregates (Luís, 2026-12-08; decisoes D44)
 - D37 [DONE] `precoDeVenda` on `Sku` (Catálogo); Comercial reads it by SkuId — overrides dominio.md §4.1 context column (Luís, 2026-12-08; decisoes D45)
 - D38 [DONE] Event fields ValidadeProxima(lote, sku, validade), EstoqueBaixo(sku, saldo), StatusDoLoteAlterado(lote, anterior, nova, alteradoEm); UnidadeDeMedida = UN, KG, L (Luís, 2026-12-08; decisoes D46)
+- D39 [DONE] Unimplemented `.feature` files stay in the owning module's `src/test/resources/features/` (outside the runner's package) so the build stays green; in the feature's session, rewrite it and move it to `src/test/resources/br/edu/cesar/supermercado/dominio/<ctx>/` to confirm RED (Luís, 2026-12-08; decisoes D47)

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDV · Supermercado Cooperado</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body data-pagina="pdv" data-titulo="PDV Frente de Caixa" data-caminho="Vendas › PDV">
+<div class="ph"><h2 id="titulo">Caixa livre</h2>
+	<div class="bar" style="margin:0">
+		<input id="gtin-preco" placeholder="GTIN para consultar preço" inputmode="numeric">
+		<button class="btn" id="consultar">Consultar preço</button>
+	</div>
+</div>
+
+<div id="sem-venda" class="card">
+	<p>Nenhuma venda aberta neste caixa.</p>
+	<button class="btn p" id="abrir">Abrir venda</button>
+</div>
+
+<div id="com-venda" hidden>
+	<div class="two" style="grid-template-columns:minmax(0,2fr) minmax(250px,1fr)">
+		<div>
+			<form class="card" id="leitura" style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap">
+				<label class="f" style="flex:1;margin:0"><span>Código de barras (GTIN)</span><input name="gtin" inputmode="numeric" autocomplete="off" required></label>
+				<label class="f" style="max-width:110px;margin:0"><span>Quantidade</span><input name="quantidade" type="number" min="1" value="1"></label>
+				<button class="btn p">Adicionar</button>
+			</form>
+			<div id="itens"></div>
+			<p class="mu" id="exemplos"></p>
+		</div>
+		<div>
+			<div class="card">
+				<small class="mu" id="resumo-total">Total</small>
+				<b class="total" id="total">R$ 0,00</b>
+				<span class="mu">Forma de pagamento</span>
+				<div class="pag" id="formas">
+					<button class="btn" data-forma="DINHEIRO">Dinheiro</button>
+					<button class="btn" data-forma="CARTAO_DE_DEBITO">Cartão de débito</button>
+					<button class="btn" data-forma="CARTAO_DE_CREDITO">Cartão de crédito</button>
+					<button class="btn" data-forma="PIX">Pix</button>
+				</div>
+				<button class="btn g" id="fechar">Fechar a venda</button>
+				<p><button class="btn d" id="cancelar" style="width:100%">Cancelar a venda</button></p>
+				<p class="mu">O lote de cada item sai pela ordem FEFO e o preço é o preço final daquele lote. Lote vencido, esgotado ou em quarentena não é vendido.</p>
+			</div>
+		</div>
+	</div>
+</div>
+
+<div id="cupom" class="card" hidden></div>
+
+<script src="js/acesso.js"></script>
+<script src="js/api.js"></script>
+<script src="js/formato.js"></script>
+<script src="js/pdv.js"></script>
+<script src="js/layout.js"></script>
+</body>
+</html>

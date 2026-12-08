@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entrar · Supermercado Cooperado</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="pg-p01">
+	<form class="card" id="entrar" autocomplete="on">
+		<h2>📦 Supermercado Cooperado</h2>
+		<label class="f"><span>Login</span><input name="login" autocomplete="username" required autofocus></label>
+		<label class="f"><span>Senha</span><input name="senha" type="password" autocomplete="current-password" required></label>
+		<button class="btn p" style="width:100%">Entrar</button>
+		<p class="mu">O perfil (Gerente ou Caixa) vem do cadastro do usuário. Esqueceu a senha? Peça ao gerente para redefinir.</p>
+	</form>
+</div>
+<script src="js/api.js"></script>
+<script>
+	// Autenticação e Perfis (Tomás): login simples (decisão do Tomás), o perfil fica no sessionStorage.
+	sessionStorage.clear();
+	document.getElementById('entrar').addEventListener('submit', async evento => {
+		evento.preventDefault();
+		const dados = Object.fromEntries(new FormData(evento.target));
+		const usuario = await api.executar('backend/usuario/autenticacao', dados);
+		sessionStorage.setItem('perfil', usuario.perfil === 'CAIXA' ? 'Caixa' : 'Gerente');
+		sessionStorage.setItem('usuarioId', usuario.id);
+		sessionStorage.setItem('usuarioNome', usuario.nome);
+		if (usuario.perfil === 'CAIXA') return location.assign('pdv.html');
+		const dashboard = await fetch('dashboard.html', { method: 'HEAD' }).then(r => r.ok, () => false);
+		location.assign(dashboard ? 'dashboard.html' : 'pdv.html');
+	});
+</script>
+</body>
+</html>

@@ -47,5 +47,10 @@
             <groupId>br.edu.cesar.supermercado</groupId>
             <artifactId>dominio-acesso</artifactId>
         </dependency>
+        <!-- Só para o @Transactional do Spring nos comandos (L11). -->
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-tx</artifactId>
+        </dependency>
     </dependencies>
 </project>

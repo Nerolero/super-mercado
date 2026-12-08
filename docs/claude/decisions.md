@@ -46,3 +46,8 @@ Format: `D<n> [OPEN|DONE] topic — answer (source)`. OPEN = ask the user before
 - D37 [DONE] `precoDeVenda` on `Sku` (Catálogo); Comercial reads it by SkuId — overrides dominio.md §4.1 context column (Luís, 2026-12-08; decisoes D45)
 - D38 [DONE] Event fields ValidadeProxima(lote, sku, validade), EstoqueBaixo(sku, saldo), StatusDoLoteAlterado(lote, anterior, nova, alteradoEm); UnidadeDeMedida = UN, KG, L (Luís, 2026-12-08; decisoes D46)
 - D39 [DONE] Unimplemented `.feature` files stay in the owning module's `src/test/resources/features/` (outside the runner's package) so the build stays green; in the feature's session, rewrite it and move it to `src/test/resources/br/edu/cesar/supermercado/dominio/<ctx>/` to confirm RED (Luís, 2026-12-08; decisoes D47)
+- D40 [DONE] Lot reads — `backend/lote/pesquisa` = `LoteResumo` projection with JPQL `CASE` on `:hoje` (situação rule repeated once, read side only); `backend/lote/ordem-de-saida` = app → domain `OrdemDeSaida` (Iterator) → `LoteResumo` list (Luís, 2026-12-08; decisoes D69)
+- D41 [DONE] Situação do lote — quantidade 0 → ESGOTADO (wins over VENCIDO); validade < hoje → VENCIDO; validade == hoje → ATIVO; registration accepts validade == hoje (Luís, 2026-12-08; decisoes D70)
+- D42 [DONE] Lot number unique per SKU — "Já existe um lote com este número para o SKU" + SQL UNIQUE(NUMERO, SKU_ID) (Luís, 2026-12-08; decisoes D71)
+- D43 [DONE] FEFO tie (same validade) → ascending lot number (Luís, 2026-12-08; decisoes D72)
+- D44 [DONE] Flyway migration numbers per member: Luís uses V100–V199 (group convention); Lote migration is `V100__LOTE.sql` (Luís, 2026-12-08; decisoes D73)

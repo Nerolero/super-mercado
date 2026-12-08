@@ -2,8 +2,10 @@
 
 ## Confirmed by the professor's repo (profsauloaraujo/sgb-2025-01)
 - Modules: `pai`, `dominio-compartilhado`, `dominio-<contexto>`, `aplicacao`, `infraestrutura`, `apresentacao-backend`, `apresentacao-frontend` (Angular, built by Maven) and `apresentacao-vaadin` (alternative). `sgb.cml` at the root.
-- `aplicacao`: read side. Per aggregate: `<X>ServicoAplicacao` + `<X>RepositorioAplicacao` (query interface) + `<X>Resumo` / `<X>ResumoExpandido` (interfaces = projections).
-- Writes go from the controller straight to the **domain service** (`LivroServico.salvar`, `EmprestimoServico.realizarEmprestimo`).
+- `aplicacao` (L11), package `aplicacao.<bc>.<agregado>`. Per aggregate: `<X>ServicoAplicacao` (plain class, `notNull` deps, wired by `@Bean`) + `<X>RepositorioAplicacao` (query interface) + `<X>Resumo` / `<X>ResumoExpandido` (interfaces of getters = projections).
+- **Commands**: controller → `<X>ServicoAplicacao` (`@Transactional`, Spring's) → domain service (`LivroServico.salvar`, `EmprestimoServico.realizarEmprestimo`).
+- **Queries**: controller → `<X>ServicoAplicacao` → `<X>RepositorioAplicacao`, returning `<X>Resumo` projections, never aggregates.
+- Cross-BC reactions: an application-side observer subscribes with `EventoBarramento.adicionar(this::tratarX)` (Observer, L11).
 - `infraestrutura`: `<X>Jpa` entities separate from the domain + `JpaMapeador` (ModelMapper), Spring Data repositories implementing both domain and application repository interfaces, `EventoBarramentoImpl` (Spring `ApplicationEventPublisher`), Flyway `db/migration/V1__*.sql`, `V2__DADOS.sql`.
 - `apresentacao-backend`: `@RestController @RequestMapping("backend/<agregado>")`, endpoints `pesquisa`, `criacao`, `salvar`, `{id}/edicao`, `{id}/salvar`, `{id}/<acao>`; DTO + `<X>Formulario`; `BackendMapeador` (ModelMapper); springdoc (Swagger UI).
 - DB: PostgreSQL via `docker-compose.yml` (H2 config commented out). Libraries: commons-lang3, commons-validator, modelmapper, springdoc.

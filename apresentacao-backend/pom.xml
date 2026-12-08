@@ -17,11 +17,12 @@
     <dependencies>
         <dependency>
             <groupId>br.edu.cesar.supermercado</groupId>
-            <artifactId>infraestrutura</artifactId>
+            <artifactId>aplicacao</artifactId>
         </dependency>
         <dependency>
             <groupId>br.edu.cesar.supermercado</groupId>
-            <artifactId>aplicacao</artifactId>
+            <artifactId>infraestrutura</artifactId>
+            <scope>runtime</scope>
         </dependency>
         <dependency>
             <groupId>br.edu.cesar.supermercado</groupId>

@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recall · Supermercado Cooperado</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body data-pagina="recall" data-titulo="Gerenciar Recall" data-caminho="Rastreabilidade › Recall">
+<div class="ph"><h2>Recalls</h2><button class="btn p" id="novo">+ Registrar recall</button></div>
+
+<form class="card" id="registro" hidden>
+	<h3>Registrar recall</h3>
+	<div class="grid" style="margin:0">
+		<label class="f"><span>Origem</span><select name="origem"><option value="ANVISA">Anvisa</option><option value="FABRICANTE">Fabricante</option></select></label>
+		<label class="f"><span>Nº do comunicado</span><input name="numero" required placeholder="Ex.: RC-2026-0412"></label>
+		<label class="f"><span>SKU</span><input name="sku" required placeholder="Ex.: SKU-001"></label>
+	</div>
+	<label class="f"><span>Motivo</span><input name="motivo" required placeholder="Ex.: Suspeita de contaminação microbiológica"></label>
+	<div class="bar"><button type="button" class="btn" id="buscar-lotes">Buscar lotes do SKU</button></div>
+	<div id="lotes"></div>
+	<div class="bar"><button class="btn d">Registrar e colocar em quarentena</button><button type="button" class="btn" id="fechar-registro">Fechar</button></div>
+	<p class="mu">Os lotes vêm do CD. Ao registrar, os lotes escolhidos ficam em quarentena e saem da venda no PDV; cada lote ganha uma tarefa de recolhimento.</p>
+</form>
+
+<div class="tabs" id="abas"><button class="on" data-aba="abertos">Abertos</button><button data-aba="encerrados">Encerrados</button></div>
+<div id="lista"></div>
+<div id="detalhe"></div>
+
+<script src="js/acesso.js"></script>
+<script src="js/api.js"></script>
+<script src="js/formato.js"></script>
+<script src="js/recall.js"></script>
+<script src="js/layout.js"></script>
+</body>
+</html>

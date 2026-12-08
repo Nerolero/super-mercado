@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Perfis · Supermercado Cooperado</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body data-pagina="perfis" data-titulo="Autenticação e Perfis" data-caminho="Acesso › Perfis">
+<div class="ph"><h2>Usuários</h2><button class="btn p" id="novo">+ Novo usuário</button></div>
+
+<form class="card" id="formulario" hidden>
+	<h3 id="titulo-formulario">Novo usuário</h3>
+	<div class="grid" style="margin:0">
+		<label class="f"><span>Nome</span><input name="nome" required></label>
+		<label class="f"><span>Login</span><input name="login" required pattern="[a-zA-Z0-9._\-]{3,30}" title="3 a 30 letras, números, ponto, hífen ou sublinhado"></label>
+		<label class="f"><span>Perfil</span><select name="perfil"><option value="CAIXA">Caixa</option><option value="GERENTE">Gerente</option></select></label>
+		<label class="f"><span>Senha</span><input name="senha" type="password" minlength="6" autocomplete="new-password"></label>
+	</div>
+	<div class="bar"><button class="btn p">Salvar</button><button type="button" class="btn" id="fechar-formulario">Fechar</button></div>
+	<p class="mu">O Caixa só acessa o PDV; o Gerente acessa tudo. A loja precisa de ao menos um gerente ativo.</p>
+</form>
+
+<div id="lista"></div>
+
+<script src="js/acesso.js"></script>
+<script src="js/api.js"></script>
+<script src="js/formato.js"></script>
+<script src="js/perfis.js"></script>
+<script src="js/layout.js"></script>
+</body>
+</html>

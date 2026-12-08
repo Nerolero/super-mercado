@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Devoluções de cliente · Supermercado Cooperado</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body data-pagina="devolucoes-cliente" data-titulo="Gerenciar Devoluções de Cliente (B2C)" data-caminho="Devoluções › De cliente">
+<div class="ph"><h2>Devoluções de cliente</h2><button class="btn p" id="nova">+ Registrar devolução</button></div>
+
+<form class="card" id="registro" hidden>
+	<h3>Registrar devolução</h3>
+	<div class="bar">
+		<label class="f" style="margin:0;flex:1"><span>Venda (nº do cupom)</span><input name="venda" required placeholder="Ex.: V-1A2B3C4D"></label>
+		<button type="button" class="btn" id="buscar-venda" style="align-self:flex-end">Buscar venda</button>
+	</div>
+	<div id="venda"></div>
+	<div class="grid" style="margin:0">
+		<label class="f"><span>Quantidade</span><input name="quantidade" type="number" min="1" value="1" required></label>
+		<label class="f"><span>Motivo</span><select name="motivo" required><option value="">— escolher —</option><option value="DEFEITO">Defeito</option><option value="ARREPENDIMENTO">Arrependimento</option></select></label>
+	</div>
+	<div class="bar"><button class="btn p">Registrar devolução</button><button type="button" class="btn" id="fechar-registro">Fechar</button></div>
+	<p class="mu">Só venda concluída, em até 7 dias. A quantidade não passa do vendido menos o já devolvido daquele lote.</p>
+</form>
+
+<div class="tabs" id="abas"><button class="on" data-aba="aguardando">Aguardando destinação</button><button data-aba="destinadas">Destinadas</button></div>
+<div id="lista"></div>
+<p class="mu">“Retornar ao estoque” devolve as unidades ao lote; “Avaria” registra a perda.</p>
+
+<script src="js/acesso.js"></script>
+<script src="js/api.js"></script>
+<script src="js/formato.js"></script>
+<script src="js/devolucoes-cliente.js"></script>
+<script src="js/layout.js"></script>
+</body>
+</html>

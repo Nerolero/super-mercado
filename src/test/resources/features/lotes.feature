@@ -1,4 +1,5 @@
 # language: pt
+# OBSOLETO: descreve o modelo antigo LoteTag (compras, fornecedores). Reescrever a partir de docs/dominio.md na sessão da funcionalidade.
 Funcionalidade: Gerenciar lotes
   Todo lote nasce da conferência de uma compra. O status depende da validade,
   e bloqueado ou em recall prevalece. A saída segue a ordem FEFO.

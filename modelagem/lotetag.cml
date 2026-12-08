@@ -1,638 +1,572 @@
 /*
- * LoteTag — modelo de domínio (Context Mapper)
- * Nomes iguais ao docs/glossario.md. Editor único deste arquivo: Pessoa 2.
- * Premissa: a loja é associada a uma cooperativa e compra dos CDs (fornecedores);
- * a indústria aparece como fabricante do produto.
- * Referências entre agregados são sempre por identificador. Entre contextos diferentes,
- * o identificador é guardado como String (ex.: loteId), para nenhum contexto depender
- * das classes de outro. Qualidade e Comercial dependem de Estoque, nunca o contrário.
+ * Supermercado Cooperado (EDR) — modelo de domínio (Context Mapper)
+ * Fonte única: docs/dominio.md (subdomínios §2, mapa §3, linguagem §4, decisões D33–D43 em docs/decisoes.md).
+ * Todo abastecimento vem do CD da cooperativa. Editor deste arquivo: Luís; cada dono detalha o trecho do seu contexto.
+ * Contextos se referenciam só por identificador (SkuId, LoteId, VendaId), nunca pela classe do outro contexto.
+ * Shared Kernel = módulo dominio-compartilhado: SkuId, LoteId, VendaId, eventos de §4.3, EventoBarramento/EventoObservador.
  */
 
-Domain SupermercadoCooperativa {
-	domainVisionStatement = "Supermercado participante de cooperativa: SKU, lotes, FEFO, EDR, requisição ao CD, PDV e recall."
+Domain SupermercadoCooperado {
+	domainVisionStatement = "Loja de cooperativa abastecida só pelo CD: catálogo, lotes rastreados (FEFO, recall), reposição, promoções, PDV e Motor EDR."
 
-	Subdomain Catalogo {
-		type = CORE_DOMAIN
-		domainVisionStatement = "Catálogo de SKUs, categorias e tags semânticas."
-	}
+	/* D34: 2 principais, 4 de suporte, 2 genéricos */
 	Subdomain MotorEdr {
 		type = CORE_DOMAIN
-		domainVisionStatement = "Motor de regras orientadas a eventos: gatilho, condição, consequência."
-	}
-	Subdomain Reposicao {
-		type = SUPPORTING_DOMAIN
-		domainVisionStatement = "Cálculo de sugestão de reposição (DRP) e requisição ao CD."
+		domainVisionStatement = "Regras EDR (Gatilho, Condição, Consequência), avaliação dos eventos, disparo das consequências, histórico e simulação."
 	}
 	Subdomain Rastreabilidade {
 		type = CORE_DOMAIN
-		domainVisionStatement = "Gestão de lotes, validade, FEFO, recall e quarentena."
+		domainVisionStatement = "Lotes, validade, ordem FEFO, quantidade por lote, quarentena, recall e ajustes de inventário."
+	}
+	Subdomain Reposicao {
+		type = SUPPORTING_DOMAIN
+		domainVisionStatement = "Sugestão de Reposição e Requisição de Loja ao CD."
 	}
 	Subdomain Comercial {
 		type = SUPPORTING_DOMAIN
-		domainVisionStatement = "Promoções com validação de teto de desconto."
+		domainVisionStatement = "Promoções, teto de desconto da cooperativa e preço final."
 	}
-	Subdomain VendasPdV {
-		type = CORE_DOMAIN
-		domainVisionStatement = "Frente de caixa: sell-out, bloqueio de itens em recall."
+	Subdomain Catalogo {
+		type = SUPPORTING_DOMAIN
+		domainVisionStatement = "SKUs, Categorias e Tags."
 	}
 	Subdomain Devolucoes {
 		type = SUPPORTING_DOMAIN
-		domainVisionStatement = "Retorno de mercadorias ao CD ou indústria."
+		domainVisionStatement = "Devolução de Cliente (B2C) e Devolução ao CD (B2B)."
 	}
-	Subdomain Estoque {
-		type = CORE_DOMAIN
-		domainVisionStatement = "Controle de saldos físicos: entradas e saídas."
+	Subdomain VendasPdV {
+		type = GENERIC_SUBDOMAIN
+		domainVisionStatement = "Frente de caixa, Venda e Sell-out."
+	}
+	Subdomain Acesso {
+		type = GENERIC_SUBDOMAIN
+		domainVisionStatement = "Login e perfis (Gerente, Caixa)."
 	}
 }
 
+/* Mapa de contextos (docs/dominio.md §3). Upstream [U,S] fornece, downstream [D,C] usa.
+ * Comunicação de downstream para upstream é feita por evento (Observer). */
 ContextMap SupermercadoMap {
 	type = SYSTEM_LANDSCAPE
 	state = TO_BE
-	contains CatalogoContext, MotorEdrContext, ReposicaoContext, RastreabilidadeContext,
-	         ComercialContext, VendasPdVContext, DevolucoesContext, EstoqueContext
+	contains CatalogoContext, RastreabilidadeContext, ReposicaoContext, ComercialContext,
+	         MotorEdrContext, VendasPdVContext, DevolucoesContext, AcessoContext
 
-	/* Venda gera Sell-out que alimenta o motor EDR. */
-	VendasPdVContext [U,S] -> [D,C] MotorEdrContext {
-		implementationTechnology = "Evento Sell-outRegistrado publicado via barramento de eventos"
-		exposedAggregates = Venda
+	CatalogoContext [U,S] -> [D,C] RastreabilidadeContext {
+		implementationTechnology = "SkuId, tags do SKU"
 	}
+	CatalogoContext [U,S] -> [D,C] MotorEdrContext {
+		implementationTechnology = "SkuId, tags do SKU"
+	}
+	CatalogoContext [U,S] -> [D,C] ComercialContext {
+		implementationTechnology = "SkuId, precoDeVenda do SKU"
+		exposedAggregates = Skus
+	}
+	CatalogoContext [U,S] -> [D,C] ReposicaoContext {
+		implementationTechnology = "SkuId"
+	}
+	RastreabilidadeContext [U,S] -> [D,C] VendasPdVContext {
+		implementationTechnology = "Lotes na ordem FEFO e bloqueio (situação do lote)"
+		exposedAggregates = Lotes
+	}
+	ComercialContext [U,S] -> [D,C] VendasPdVContext {
+		implementationTechnology = "Preço final (Decorator Preco)"
+		exposedAggregates = Promocoes
+	}
+	VendasPdVContext [U,S] -> [D,C] MotorEdrContext {
+		implementationTechnology = "Evento SellOutRegistrado"
+		exposedAggregates = Vendas
+	}
+	VendasPdVContext [U,S] -> [D,C] RastreabilidadeContext {
+		implementationTechnology = "Evento SellOutRegistrado: baixa nos lotes"
+		exposedAggregates = Vendas
+	}
+	RastreabilidadeContext [U,S] -> [D,C] MotorEdrContext {
+		implementationTechnology = "Eventos ValidadeProxima, EstoqueBaixo, StatusDoLoteAlterado"
+		exposedAggregates = Lotes
+	}
+	MotorEdrContext [U,S] -> [D,C] ComercialContext {
+		implementationTechnology = "Evento RegraDisparada, consequência SugerirPromocao"
+		exposedAggregates = RegrasEdr
+	}
+	MotorEdrContext [U,S] -> [D,C] ReposicaoContext {
+		implementationTechnology = "Evento RegraDisparada, consequência CriarSugestaoDeReposicao"
+		exposedAggregates = RegrasEdr
+	}
+	RastreabilidadeContext [U,S] -> [D,C] DevolucoesContext {
+		implementationTechnology = "Lotes em quarentena"
+		exposedAggregates = Lotes
+	}
+	VendasPdVContext [U,S] -> [D,C] DevolucoesContext {
+		implementationTechnology = "Venda original (VendaId)"
+		exposedAggregates = Vendas
+	}
+	DevolucoesContext [U,S] -> [D,C] RastreabilidadeContext {
+		implementationTechnology = "Eventos de devolução: lote devolvido/baixado"
+		exposedAggregates = DevolucoesAoCd
+	}
+}
 
-	/* Motor EDR dispara consequências no Comercial (promoções) e Reposição (requisições). */
-
-/* ============================== Catalogo (principal) ============================== */
+/* ============================== Catálogo (suporte) — dono: Luís; Tags: William ============================== */
 BoundedContext CatalogoContext implements Catalogo {
 	type = FEATURE
-	domainVisionStatement = "Catálogo de SKUs, categorias e tags semânticas aplicadas a produtos."
-	responsibilities = "SKU", "Categoria", "Tag"
+	domainVisionStatement = "Catálogo de SKUs, categorias e tags semânticas."
+	responsibilities = "Sku", "Categoria", "Tag"
 
 	Aggregate Skus {
+		// INV-SKU-1 SKU não é excluído, é inativado (§4.2 regra 4)
+		// INV-SKU-2 GTIN com dígito verificador válido (D42)
 		Entity Sku {
 			aggregateRoot
 			- SkuId id
-			String nome
-			String codigoDeBarras
-			String fabricante
+			- Gtin gtin
+			String descricao
+			- Ncm ncm
+			- Cest cest
+			- UnidadeDeMedida unidadeDeMedida
+			BigDecimal precoDeVenda   /* D45: no Sku; Comercial lê por SkuId */
 			- CategoriaId categoria
-			BigDecimal precoVendaSugerido
-			boolean ativo
-			- List<Tag> tags
-			def void alterarNome(String nome);
-			def void alterarPrecoVendaSugerido(BigDecimal preco);
-			def void mudarCategoria(@CategoriaId categoria);
-			def void adicionarTag(@TagId tag);
+			- List<TagId> tags
+			- SituacaoSku situacao
+			def void associarTag(@TagId tag);
 			def void removerTag(@TagId tag);
 			def void inativar();
 			def void reativar();
 
 			Repository SkuRepositorio {
 				@Sku obter(@SkuId id);
-				boolean existePorCodigoDeBarras(@CodigoDeBarras codigo);
-				List<@Sku> buscarPorCategoria(@CategoriaId categoria);
-				List<@Sku> buscarPorTag(@TagId tag);
+				boolean existePorGtin(@Gtin gtin);
+				List<@Sku> pesquisarPorCategoria(@CategoriaId categoria);
+				List<@Sku> pesquisarPorTag(@TagId tag);
 			}
 		}
 		ValueObject SkuId { String valor }
-		ValueObject CodigoDeBarras { String numero }
+		ValueObject Gtin { String numero }
+		ValueObject Ncm { String codigo }
+		ValueObject Cest { String codigo }
+		enum UnidadeDeMedida { UN, KG, L }
+		enum SituacaoSku { ATIVO, INATIVO }
 	}
 
+	/* D41: lista inicial fixa (migração SQL), só leitura */
 	Aggregate Categorias {
 		Entity Categoria {
 			aggregateRoot
 			- CategoriaId id
 			String nome
-			String descricao nullable
-			boolean ativo
 
 			Repository CategoriaRepositorio {
 				@Categoria obter(@CategoriaId id);
-				boolean existePorNome(String nome);
-				List<@Categoria> listarAtivas();
+				List<@Categoria> listar();
 			}
 		}
 		ValueObject CategoriaId { String valor }
 	}
 
+	/* Dono: William (Gerenciar Tags) */
 	Aggregate Tags {
+		// INV-TAG-1 Tag base não pode ser editada nem apagada (§4.2 regra 5)
 		Entity Tag {
 			aggregateRoot
 			- TagId id
 			String nome
-			String descricao nullable
-			- TipoOrigem tipoOrigem   /* FIXA (cooperativa) ou CUSTOMIZADA (gerente) */
-			boolean ativo
+			boolean base
 
 			Repository TagRepositorio {
 				@Tag obter(@TagId id);
 				boolean existePorNome(String nome);
-				List<@Tag> buscarPorTipoOrigem(@TipoOrigem tipo);
 			}
 		}
 		ValueObject TagId { String valor }
-		enum TipoOrigem { FIXA, CUSTOMIZADA }
 	}
 }
 
-/* ============================== Motor EDR (principal) ============================== */
-BoundedContext MotorEdrContext implements MotorEdr {
-	type = FEATURE
-	domainVisionStatement = "Motor de regras orientadas a eventos que avalia gatilhos, condições e dispara consequências."
-	responsibilities = "RegraEdr", "Gatilho", "Condicao", "Consequencia", "ExecucaoRegra"
-
-	Aggregate RegrasEdr {
-		Entity RegraEdr {
-			aggregateRoot
-			- RegraEdrId id
-			String nome
-			String descricao nullable
-			- Gatilho gatilho
-			- Condicao condicao
-			- Consequencia consequencia
-			boolean ativo
-			LocalDateTime criadoEm
-			String criadoPor
-			def void ativar();
-			def void desativar();
-			def void alterar(@Gatilho novoGatilho, @Condicao novaCondicao, @Consequencia novaConsequencia);
-			def boolean avaliar(Evento evento, ContextoExecucao contexto);
-
-			Repository RegraEdrRepositorio {
-				@RegraEdr obter(@RegraEdrId id);
-				List<@RegraEdr> buscarPorGatilho(@TipoGatilho tipo);
-				List<@RegraEdr> buscarAtivas();
-			}
-		}
-		ValueObject RegraEdrId { String valor }
-
-		ValueObject Gatilho {
-			- TipoGatilho tipo
-			String descricao
-		}
-		enum TipoGatilho { SELL_OUT_REGISTRADO, VALIDADE_PROXIMA, ESTOQUE_BAIXO, LOTE_VENCIDO, RECALL_DECLARADO }
-
-		ValueObject Condicao {
-			String expressaoLogica   /* ex: tag = PERECÍVEL E dias_para_vencer < 7 */
-		}
-
-		ValueObject Consequencia {
-			- TipoConsequencia tipo
-			String parametros        /* JSON com parâmetros da ação */
-		}
-		enum TipoConsequencia { SUGERIR_PROMOCAO, CRIAR_REQUISICAO, BLOQUEAR_LOTE, NOTIFICAR_GERENTE }
-
-		DomainEvent RegraAvaliada {
-			- RegraEdrId regra
-			- EventoId evento
-			boolean condicaoAtendida
-			LocalDateTime executadoEm
-		}
-	}
-
-	Aggregate Eventos {
-		Entity Evento {
-			aggregateRoot
-			- EventoId id
-			- TipoEvento tipo
-			String payload        /* JSON com dados do evento */
-			LocalDateTime ocorreuEm
-
-			Repository EventoRepositorio {
-				@Evento obter(@EventoId id);
-				List<@Evento> buscarPorTipo(@TipoEvento tipo);
-				List<@Evento> buscarNoPeriodo(LocalDateTime inicio, LocalDateTime fim);
-			}
-		}
-		ValueObject EventoId { String valor }
-		enum TipoEvento { SELL_OUT_REGISTRADO, VALIDADE_PROXIMA, ESTOQUE_BAIXO, LOTE_VENCIDO, RECALL_DECLARADO }
-	}
-
-	/* Serviço de aplicação do motor */
-	Service MotorEdrServico {
-		List<@Consequencia> avaliarEvento(@Evento evento, ContextoExecucao contexto);
-		void executarConsequencia(@Consequencia consequencia, ContextoExecucao contexto);
-	}
-
-	ValueObject ContextoExecucao {
-		String usuarioId
-		String lojaId
-		LocalDateTime momento
-	}
-}
-
-
-	MotorEdrContext [U,S] -> [D,C] ComercialContext {
-		implementationTechnology = "Consequência SugerirPromocao / CriarPromocao"
-		exposedAggregates = RegraEdr
-	}
-	MotorEdrContext [U,S] -> [D,C] ReposicaoContext {
-		implementationTechnology = "Consequência CriarRequisicao"
-		exposedAggregates = RegraEdr
-	}
-
-/* ============================== Reposição (suporte) ============================== */
-BoundedContext ReposicaoContext implements Reposicao {
-	type = FEATURE
-	domainVisionStatement = "Cálculo de sugestão de reposição (DRP) e criação de Requisição ao CD da cooperativa."
-	responsibilities = "SugestaoReposicao", "RequisicaoLoja"
-
-	Aggregate SugestoesReposicao {
-		Entity SugestaoReposicao {
-			aggregateRoot
-			- SugestaoId id
-			- SkuId sku
-			int estoqueDisponivel
-			int estoqueMinimo
-			int quantidadeSugerida
-			LocalDate dataCalculo
-			- StatusSugestao status
-			def void calcular(@Estoque saldo, @Catalogo sku);
-			def void aceitar();
-			def void rejeitar();
-
-			Repository SugestaoReposicaoRepositorio {
-				@SugestaoReposicao obter(@SugestaoId id);
-				List<@SugestaoReposicao> buscarPendentes();
-				List<@SugestaoReposicao> buscarPorSku(@SkuId sku);
-			}
-		}
-		ValueObject SugestaoId { String valor }
-		enum StatusSugestao { PENDENTE, ACEITA, REJEITADA, CONVERTIDA_REQUISICAO }
-	}
-
-	Aggregate RequisicoesLoja {
-		Entity RequisicaoLoja {
-			aggregateRoot
-			- RequisicaoId id
-			String numero
-			- SkuId sku
-			int quantidade
-			LocalDate dataSolicitacao
-			LocalDate entregaPrevista
-			- StatusRequisicao status
-			String motivo
-			def void submeter();
-			def void aprovar();
-			def void cancelar();
-
-			Repository RequisicaoLojaRepositorio {
-				@RequisicaoLoja obter(@RequisicaoId id);
-				List<@RequisicaoLoja> buscarPorStatus(@StatusRequisicao status);
-				List<@RequisicaoLoja> buscarPendentesAprovacao();
-			}
-		}
-		ValueObject RequisicaoId { String valor }
-		enum StatusRequisicao { RASCUNHO, SUBMETIDA, APROVADA, ENVIADA_CD, RECEBIDA, CANCELADA }
-	}
-
-	/* Serviço de aplicação DRP */
-	Service DrpServico {
-		List<@SugestaoReposicao> calcularSugestoes(LocalDate dataReferencia);
-		@RequisicaoLoja converterSugestaoEmRequisicao(@SugestaoId sugestaoId, int quantidade);
-	}
-}
-
-
-	/* Rastreabilidade expõe FEFO e status de lote para Vendas e Estoque. */
-	RastreabilidadeContext [U,S] -> [D,C] VendasPdVContext {
-		implementationTechnology = "Serviços: ordemDeSaida, statusLote, estaEmQuarentena"
-		exposedAggregates = Lote
-	}
-	RastreabilidadeContext [U,S] -> [D,C] EstoqueContext {
-		implementationTechnology = "Serviços: baixaPorVenda, entradaPorRequisicao"
-		exposedAggregates = Lote
-	}
-
-	/* Reposição consulta Estoque para calcular sugestão e Catalogo para montar requisição. */
-	ReposicaoContext [U,S] -> [D,C] EstoqueContext {
-		implementationTechnology = "Consulta saldo físico por SKU"
-		exposedAggregates = SugestaoReposicao
-	}
-	ReposicaoContext [U,S] -> [D,C] CatalogoContext {
-		implementationTechnology = "Consulta SKU e tags para requisição"
-		exposedAggregates = RequisicaoLoja
-	}
-
-	/* Devoluções consulta Rastreabilidade para lotes afetados por recall/validade. */
-	DevolucoesContext [U,S] -> [D,C] RastreabilidadeContext {
-		implementationTechnology = "Consulta lotes em quarentena ou vencidos"
-		exposedAggregates = Devolucao
-	}
-
-/* ============================== Rastreabilidade (principal) ============================== */
+/* ============================== Rastreabilidade (principal) — dono: Luís; Recall: Tomás ============================== */
 BoundedContext RastreabilidadeContext implements Rastreabilidade {
 	type = FEATURE
-	domainVisionStatement = "Gestão de lotes, validade, FEFO, recall e quarentena."
-	responsibilities = "Lote", "Validade", "FEFO", "Recall", "Quarentena"
+	domainVisionStatement = "Lotes, validade, FEFO, quantidade por lote (D35: saldo do SKU = soma dos lotes ativos), quarentena, recall e inventário."
+	responsibilities = "Lote", "OrdemDeSaida", "Recall"
 
 	Aggregate Lotes {
+		// INV-LOTE-1 Todo lote entra a partir de carga do CD (§4.2 regra 1)
+		// INV-LOTE-2 A saída usa a ordem FEFO; lote VENCIDO, EM_QUARENTENA ou ESGOTADO não é vendido (§4.2 regra 2)
+		// INV-LOTE-3 Validade próxima = faltam 7 dias ou menos para a validade (D36)
+		// INV-LOTE-4 Baixa por perda exige motivo (§4.2 regra 7)
+		// INV-LOTE-5 Quantidade da baixa por perda não passa da quantidade do lote
+		/* Controle de Inventário (D44): ajuste e baixa por perda são comportamentos do Lote */
 		Entity Lote {
 			aggregateRoot
 			- LoteId id
 			String numero
 			- SkuId sku
-			- CompraOrigemId compraOrigem nullable
-			LocalDate dataFabricacao
 			LocalDate validade
-			int quantidadeRecebida
-			int quantidadeAtual
-			- StatusLote status
-			boolean emQuarentena
-			String motivoQuarentena nullable
-			- Map<Local, Integer> locais
-			def @StatusLote calcularStatus(LocalDate hoje);
-			def boolean disponivelParaSaida(LocalDate hoje);
-			def boolean impedido(LocalDate hoje);
-			def void bloquear(String motivo, LocalDate hoje);
-			def void colocarEmRecall(LocalDate hoje);
-			def void retirarDoRecall(LocalDate hoje);
-			def void descartar(int quantidade, @MotivoDescarte motivo, LocalDate hoje);
-			def void baixarPorVenda(int quantidade, LocalDate hoje);
-			def void devolver(int quantidade, LocalDate hoje);
-			def void alterarLocais(Map<@Local, Integer> novosLocais);
+			int quantidade
+			- SituacaoLote situacao
+			def void darBaixa(int quantidade);
+			def void ajustarQuantidade(int quantidadeContada);
+			def void baixarPorPerda(int quantidade, @MotivoPerda motivo);
+			def void colocarEmQuarentena();
+			def void retirarDaQuarentena();
+			def boolean disponivelParaVenda(LocalDate hoje);
+			def boolean validadeProxima(LocalDate hoje);
 
 			Repository LoteRepositorio {
 				@Lote obter(@LoteId id);
-				List<@Lote> pesquisarPorSku(@SkuId sku);
-				List<@Lote> pesquisarPorStatus(@StatusLote status);
-				List<@Lote> ordemDeSaida(@SkuId sku, LocalDate hoje);
 				boolean existePorNumero(String numero, @SkuId sku);
+				List<@Lote> pesquisarPorSku(@SkuId sku);
+				List<@Lote> pesquisarAtivos(@SkuId sku);
 			}
 		}
 		ValueObject LoteId { String valor }
-		ValueObject CompraOrigemId { String valor }
-		enum StatusLote { ATIVO, PERTO_DO_VENCIMENTO, VENCIDO, BLOQUEADO, EM_RECALL, QUARTENA, ESGOTADO }
-		enum MotivoDescarte { VENCIDO, AVARIADO }
-		ValueObject Local {
-			String descricao   /* Área de vendas, Depósito, Câmara fria */
+		/* D37 (provisória, falta Tomás confirmar) */
+		enum SituacaoLote { ATIVO, EM_QUARENTENA, ESGOTADO, VENCIDO, DEVOLVIDO, DESCARTADO }
+		/* D38 */
+		enum MotivoPerda { AVARIA, QUEBRA, FURTO, VENCIMENTO }
+
+		/* Iterator: percorre os lotes ativos do SKU do que vence primeiro ao que vence por último */
+		ValueObject OrdemDeSaida {
+			- SkuId sku
+			- List<LoteId> lotes
+		}
+
+		DomainEvent ValidadeProxima {
+			- LoteId lote
+			- SkuId sku
+			LocalDate validade
+		}
+		DomainEvent EstoqueBaixo {
+			- SkuId sku
+			int saldo
+		}
+		DomainEvent StatusDoLoteAlterado {
+			- LoteId lote
+			- SituacaoLote anterior
+			- SituacaoLote nova
+			LocalDateTime alteradoEm
 		}
 	}
 
+	/* Controle de Inventário */
+	/* Dono: Tomás (Gerenciar Recall). Só termos alinhados a §4; o resto é dele. */
 	Aggregate Recalls {
+		// INV-RECALL-1 Encerrar recall exige destino final (§4.2 regra 6)
 		Entity Recall {
 			aggregateRoot
 			- RecallId id
 			String numeroComunicado
 			- OrigemRecall origem
-			- TipoRecall tipo
 			- SkuId sku
 			String motivo
-			- Gravidade gravidade
 			- EtapaRecall etapa
-			- List<LoteAfetado> lotesAfetados
+			- List<TarefaDeRecolhimento> tarefas
 			- DestinoFinal destinoFinal nullable
-			def void bloquearLotes();
-			def void registrarRecolhimento(String loteId, String local, int quantidade);
+			def void colocarLotesEmQuarentena();
+			def void registrarRecolhimento(@LoteId lote, int quantidade);
 			def void definirDestino(@DestinoFinal destino);
 			def void encerrar();
 
 			Repository RecallRepositorio {
 				@Recall obter(@RecallId id);
 				boolean existePorNumero(String numeroComunicado);
-				List<@Recall> buscarPorEtapa(@EtapaRecall etapa);
 			}
 		}
-		Entity LoteAfetado {
-			String loteId
-			String local
+		Entity TarefaDeRecolhimento {
+			- LoteId lote
 			int aRecolher
 			int recolhida
 		}
 		ValueObject RecallId { String valor }
-		enum OrigemRecall { ANVISA, FABRICANTE, COOPERATIVA }
-		enum TipoRecall { VOLUNTARIO, DETERMINADO }
-		enum Gravidade { ALTA, MEDIA, BAIXA }
-		enum EtapaRecall { REGISTRADO, BLOQUEADO, RECOLHENDO, ENCERRADO }
-		enum DestinoFinal { DEVOLUCAO_AO_FORNECEDOR, DESCARTE }
-	}
-
-	/* Domain Event publicado quando o status do lote muda */
-	DomainEvent StatusDoLoteAlterado {
-		- LoteId lote
-		- StatusLote anterior
-		- StatusLote novo
-		LocalDateTime alteradoEm
-	}
-
-	/* Serviço de aplicação */
-	Service RastreabilidadeServico {
-		List<@Lote> consultarLotesParaVenda(@SkuId sku, LocalDate hoje);
-		void moverParaQuarentena(@LoteId loteId, String motivo);
-		void retornarDaQuarentena(@LoteId loteId);
+		enum OrigemRecall { ANVISA, FABRICANTE, COOPERATIVA }   /* a confirmar: Tomás (§4 cita só ANVISA e fabricante) */
+		enum EtapaRecall { REGISTRADO, EM_QUARENTENA, RECOLHENDO, ENCERRADO }   /* a confirmar: Tomás */
+		enum DestinoFinal { DEVOLUCAO_AO_CD, DESTRUICAO }
 	}
 }
 
+/* ============================== Reposição (suporte) — dono: Luís ============================== */
+BoundedContext ReposicaoContext implements Reposicao {
+	type = FEATURE
+	domainVisionStatement = "Sugestão de Reposição e Requisição de Loja ao CD da cooperativa."
+	responsibilities = "SugestaoDeReposicao", "RequisicaoDeLoja"
 
-/* ============================== Comercial (suporte) ============================== */
+	Aggregate SugestoesDeReposicao {
+		// TODO P9a / D43: período do giro diário e fórmula da sugestão (saldo × giro × estoque de segurança) ainda não definidos
+		Entity SugestaoDeReposicao {
+			aggregateRoot
+			- SugestaoDeReposicaoId id
+			- SkuId sku
+			int saldo
+			int estoqueDeSeguranca
+			BigDecimal giroDiario
+			int quantidadeSugerida
+			LocalDate data
+			def void ajustarQuantidade(int quantidade);
+
+			Repository SugestaoDeReposicaoRepositorio {
+				@SugestaoDeReposicao obter(@SugestaoDeReposicaoId id);
+				List<@SugestaoDeReposicao> pesquisarPorData(LocalDate data);
+			}
+		}
+		ValueObject SugestaoDeReposicaoId { String valor }
+	}
+
+	Aggregate RequisicoesDeLoja {
+		Entity RequisicaoDeLoja {
+			aggregateRoot
+			- RequisicaoDeLojaId id
+			- List<ItemRequisicao> itens
+			LocalDate data
+			- SituacaoRequisicao situacao
+			def void enviarAoCd();
+			def void cancelar();
+
+			Repository RequisicaoDeLojaRepositorio {
+				@RequisicaoDeLoja obter(@RequisicaoDeLojaId id);
+				List<@RequisicaoDeLoja> pesquisarPorSituacao(@SituacaoRequisicao situacao);
+			}
+		}
+		ValueObject ItemRequisicao {
+			- SkuId sku
+			int quantidade
+		}
+		ValueObject RequisicaoDeLojaId { String valor }
+		enum SituacaoRequisicao { RASCUNHO, ENVIADA_AO_CD, RECEBIDA, CANCELADA }
+	}
+}
+
+/* ============================== Comercial (suporte) — dono: William ============================== */
 BoundedContext ComercialContext implements Comercial {
 	type = FEATURE
-	domainVisionStatement = "Promoções com validação de teto de desconto."
-	responsibilities = "Promocao", "PrecoFinal"
+	domainVisionStatement = "Promoções com validação do teto de desconto da cooperativa e preço final."
+	responsibilities = "Promocao", "TetoDeDesconto", "Preco"
 
 	Aggregate Promocoes {
+		// INV-PROMO-1 Promoção com desconto acima do teto da cooperativa é rejeitada (§4.2 regra 3)
 		Entity Promocao {
 			aggregateRoot
 			- PromocaoId id
-			String nome
-			- Alvo alvo
-			int percentualDesconto
+			- AlvoPromocao alvo
+			- SkuId sku
+			- LoteId lote nullable
+			BigDecimal percentualDesconto
 			- Vigencia vigencia
 			- OrigemPromocao origem
 			boolean encerrada
-			boolean cancelada
-			def @StatusPromocao status(LocalDate hoje);
-			def void editar(String nome, int percentualDesconto, @Vigencia vigencia, LocalDate hoje);
 			def void encerrar(LocalDate hoje);
-			def void cancelar(LocalDate hoje);
-			def boolean validoPara(@LoteId loteId, @SkuId skuId, @CategoriaId categoriaId, LocalDate hoje);
 
 			Repository PromocaoRepositorio {
 				@Promocao obter(@PromocaoId id);
-				List<@Promocao> pesquisarPorAlvo(@TipoAlvo tipo, String referenciaId);
-				List<@Promocao> buscarAtivas(LocalDate hoje);
+				List<@Promocao> pesquisarVigentes(LocalDate hoje);
 			}
 		}
 		ValueObject PromocaoId { String valor }
-		ValueObject Alvo {
-			- TipoAlvo tipo
-			String referenciaId   /* ID da categoria, produto ou lote */
-		}
 		ValueObject Vigencia {
 			LocalDate inicio
 			LocalDate fim
 		}
-		enum TipoAlvo { CATEGORIA, PRODUTO, LOTE }
-		enum OrigemPromocao { MANUAL, TAREFA_RECORRENTE, MOTOR_EDR }
-		enum StatusPromocao { AGENDADA, ATIVA, ENCERRADA, CANCELADA }
-	}
-
-	Aggregate Precificacao {
-		/* Decorator: Preco (interface), PrecoBase e PrecoComPromocao empilhando lote, produto e categoria. */
-		Service PrecoFinalServico {
-			BigDecimal precoFinal(@LoteId loteId, @SkuId skuId, @CategoriaId categoriaId, LocalDate dia);
+		ValueObject TetoDeDesconto {
+			BigDecimal percentual   /* a confirmar: William (P9b) */
 		}
-	}
+		enum AlvoPromocao { SKU, LOTE }
+		enum OrigemPromocao { MANUAL, MOTOR_EDR }
 
-	/* Regras de negócio fixas da cooperativa (ambiente regulatório) */
-	Service RegrasCooperativaServico {
-		boolean descontoPermitido(int percentual);   /* teto: 1% a 90% */
-		boolean loteElegivelParaPromocao(@LoteId loteId, LocalDate hoje);   /* exclui vencido/bloqueado/recall/quarentena */
+		/* Decorator: Preco (interface), PrecoBase (precoDeVenda do Sku, lido por SkuId — D45), PrecoComPromocao */
+		Service PrecoFinalServico {
+			BigDecimal precoFinal(@SkuId sku, @LoteId lote, LocalDate dia);
+		}
 	}
 }
 
-/* ============================== Vendas PDV (principal) ============================== */
+/* ============================== Motor EDR (principal) — dono: William ============================== */
+BoundedContext MotorEdrContext implements MotorEdr {
+	type = FEATURE
+	domainVisionStatement = "Motor de regras orientadas a eventos: avalia gatilhos e condições e dispara consequências."
+	responsibilities = "RegraEdr", "ExecucaoDeRegra", "Notificacao", "Simulacao"
+
+	Aggregate RegrasEdr {
+		Entity RegraEdr {
+			aggregateRoot
+			- RegraEdrId id
+			String nome
+			- Gatilho gatilho
+			- Condicao condicao
+			- Consequencia consequencia
+			boolean ativa
+			def void ativar();
+			def void desativar();
+			def void alterar(@Gatilho gatilho, @Condicao condicao, @Consequencia consequencia);
+
+			Repository RegraEdrRepositorio {
+				@RegraEdr obter(@RegraEdrId id);
+				List<@RegraEdr> pesquisarAtivasPorGatilho(@TipoGatilho tipo);
+			}
+		}
+		ValueObject RegraEdrId { String valor }
+		ValueObject Gatilho { - TipoGatilho tipo }
+		enum TipoGatilho { SELL_OUT_REGISTRADO, VALIDADE_PROXIMA, ESTOQUE_BAIXO, STATUS_DO_LOTE_ALTERADO }
+		ValueObject Condicao {
+			String expressao   /* formato a confirmar: William (texto livre × campos fixos) */
+		}
+		/* Strategy: uma implementação de Consequencia por tipo. Lista a confirmar: William (P9b) */
+		ValueObject Consequencia { - TipoConsequencia tipo }
+		enum TipoConsequencia { NOTIFICAR_GERENTE, SUGERIR_PROMOCAO, CRIAR_SUGESTAO_DE_REPOSICAO, BLOQUEAR_LOTE }
+
+		DomainEvent RegraDisparada {
+			- RegraEdrId regra
+			- TipoConsequencia consequencia
+			LocalDateTime disparadaEm
+		}
+	}
+
+	Aggregate ExecucoesDeRegra {
+		Entity ExecucaoDeRegra {
+			aggregateRoot
+			- ExecucaoDeRegraId id
+			- RegraEdrId regra
+			String evento
+			- TipoConsequencia consequencia
+			LocalDateTime dataHora
+
+			Repository ExecucaoDeRegraRepositorio {
+				List<@ExecucaoDeRegra> pesquisarPorRegra(@RegraEdrId regra);
+			}
+		}
+		ValueObject ExecucaoDeRegraId { String valor }
+	}
+
+	Aggregate Notificacoes {
+		Entity Notificacao {
+			aggregateRoot
+			- NotificacaoId id
+			String mensagem
+			LocalDateTime dataHora
+			boolean lida
+			def void marcarComoLida();
+		}
+		ValueObject NotificacaoId { String valor }
+	}
+
+	/* P1c (William): salvar a simulação */
+	Aggregate Simulacoes {
+		Entity Simulacao {
+			aggregateRoot
+			- SimulacaoId id
+			- RegraEdrId regra
+			LocalDate inicio
+			LocalDate fim
+			int disparos
+		}
+		ValueObject SimulacaoId { String valor }
+	}
+}
+
+/* ============================== Vendas PDV (genérico) — dono: Tomás ============================== */
 BoundedContext VendasPdVContext implements VendasPdV {
 	type = FEATURE
-	domainVisionStatement = "Frente de caixa: sell-out, bloqueio de itens em recall."
-	responsibilities = "Venda", "SellOut", "ItemVenda", "FormaPagamento"
+	domainVisionStatement = "Frente de caixa: Venda, Cupom e Sell-out."
+	responsibilities = "Venda", "ItemVenda", "Cupom", "SellOutRegistrado"
 
 	Aggregate Vendas {
 		Entity Venda {
 			aggregateRoot
 			- VendaId id
-			String caixa
 			LocalDateTime abertura
 			- SituacaoVenda situacao
 			- List<ItemVenda> itens
 			- FormaPagamento formaPagamento nullable
 			BigDecimal total
-			def void abrir(String caixa);
 			def void adicionarItem(@SkuId sku, int quantidade);
-			def void cancelarItem(int itemIndex);
+			def void cancelarItem(int indice);
 			def void fechar(@FormaPagamento forma);
-			def boolean estaAberta();
-			def void publicarSellOut();
 
 			Repository VendaRepositorio {
 				@Venda obter(@VendaId id);
 				List<@Venda> pesquisarPorDia(LocalDate dia);
-				List<@Venda> buscarAbertas();
 			}
 		}
 		ValueObject VendaId { String valor }
 		ValueObject ItemVenda {
-			- SkuId skuId
-			- LoteId loteId
+			- SkuId sku
+			- LoteId lote
 			int quantidade
-			BigDecimal precoCobrado
+			BigDecimal precoFinal
+		}
+		ValueObject Cupom {
+			- VendaId venda
+			LocalDateTime emitidoEm
 		}
 		enum SituacaoVenda { ABERTA, CONCLUIDA, CANCELADA }
-		enum FormaPagamento { DINHEIRO, CARTAO_DE_DEBITO, CARTAO_DE_CREDITO, PIX }
-	}
+		enum FormaPagamento { DINHEIRO, CARTAO_DE_DEBITO, CARTAO_DE_CREDITO, PIX }   /* a confirmar: Tomás (P9c) */
 
-	/* Domain Event: Sell-out é o evento principal que alimenta o Motor EDR */
-	DomainEvent SellOutRegistrado {
-		- VendaId venda
-		- SkuId sku
-		int quantidade
-		BigDecimal valorTotal
-		LocalDateTime ocorreuEm
-		String caixa
-	}
+		/* Conteúdo a definir por Tomás (P6) */
+		DomainEvent SellOutRegistrado {
+			- VendaId venda
+			- SkuId sku
+			- LoteId lote
+			int quantidade
+			LocalDateTime ocorreuEm
+		}
 
-	/* Serviço de aplicação */
-	Service VendaServico {
-		@VendaId abrirVenda(String caixa);
-		void adicionarItem(@VendaId venda, @SkuId sku, int quantidade);
-		void fecharVenda(@VendaId venda, @FormaPagamento forma);
-		BigDecimal consultarPreco(@CodigoDeBarras codigo);
+		Service VendaServico {
+			BigDecimal consultarPreco(@Gtin gtin);
+		}
 	}
-
-	ValueObject CodigoDeBarras { String valor }
 }
 
-
-
-/* ============================== Devoluções (suporte) ============================== */
+/* ============================== Devoluções (suporte) — dono: Tomás ============================== */
 BoundedContext DevolucoesContext implements Devolucoes {
 	type = FEATURE
-	domainVisionStatement = "Retorno de mercadorias ao CD ou indústria."
-	responsibilities = "Devolucao"
+	domainVisionStatement = "Devolução de Cliente (B2C) e Devolução ao CD (B2B)."
+	responsibilities = "DevolucaoDeCliente", "DevolucaoAoCd", "GuiaDeDevolucao"
 
-	Aggregate Devolucoes {
-		Entity Devolucao {
+	Aggregate DevolucoesDeCliente {
+		Entity DevolucaoDeCliente {
 			aggregateRoot
-			- DevolucaoId id
-			String compraOrigemId
+			- DevolucaoDeClienteId id
+			- VendaId venda
 			- SkuId sku
-			- LoteId loteId nullable
+			- LoteId lote
 			int quantidade
-			- MotivoDevolucao motivo
-			- SituacaoDevolucao situacao
-			String observacao nullable
+			- DestinacaoDevolucao destinacao nullable
 			LocalDate data
-			def void marcarComoEnviada();
+			def void definirDestinacao(@DestinacaoDevolucao destinacao);
+		}
+		ValueObject DevolucaoDeClienteId { String valor }
+		enum DestinacaoDevolucao { RETORNAR_AO_ESTOQUE, AVARIA }   /* a confirmar: Tomás (P9c) */
+	}
+
+	Aggregate DevolucoesAoCd {
+		Entity DevolucaoAoCd {
+			aggregateRoot
+			- DevolucaoAoCdId id
+			- List<LoteId> lotes
+			- GuiaDeDevolucao guia
+			- SituacaoDevolucaoAoCd situacao
+			def void enviar();
 			def void concluir();
-
-			Repository DevolucaoRepositorio {
-				@Devolucao obter(@DevolucaoId id);
-				int quantidadeJaDevolvida(String compraOrigemId, @SkuId sku);
-				List<@Devolucao> pesquisarPorPeriodo(LocalDate inicio, LocalDate fim);
-			}
 		}
-		ValueObject DevolucaoId { String valor }
-		enum MotivoDevolucao { AVARIADO, VENCIDO, RECALL, RECUSADO_NA_CONFERENCIA, OUTRO }
-		enum SituacaoDevolucao { ABERTA, ENVIADA_AO_FORNECEDOR, CONCLUIDA }
-	}
-
-	Service DevolucaoServico {
-		@DevolucaoId registrar(@CompraOrigemId compraId, @SkuId sku, @LoteId loteId, int quantidade, @MotivoDevolucao motivo, String observacao);
-		int calcularLimite(@CompraOrigemId compraId, @SkuId sku);
+		ValueObject DevolucaoAoCdId { String valor }
+		ValueObject GuiaDeDevolucao {
+			String numero
+			LocalDate data
+		}
+		enum SituacaoDevolucaoAoCd { ABERTA, ENVIADA_AO_CD, CONCLUIDA }   /* a confirmar: Tomás */
 	}
 }
 
-/* ============================== Estoque (principal) ============================== */
-BoundedContext EstoqueContext implements Estoque {
+/* ============================== Acesso (genérico) — dono: Tomás ============================== */
+BoundedContext AcessoContext implements Acesso {
 	type = FEATURE
-	domainVisionStatement = "Controle de saldos físicos: entradas e saídas."
-	responsibilities = "Saldo", "Entrada", "Saida"
+	domainVisionStatement = "Login e perfis: Gerente (acesso total) e Operador de Caixa (só PDV)."
+	responsibilities = "Usuario", "Perfil"
 
-	Aggregate SaldosEstoque {
-		Entity SaldoEstoque {
+	Aggregate Usuarios {
+		Entity Usuario {
 			aggregateRoot
-			- SaldoId id
-			- SkuId sku
-			int quantidadeDisponivel
-			int quantidadeReservada
-			LocalDate ultimaAtualizacao
-			def void darEntrada(int quantidade, LocalDate data);
-			def void darSaida(int quantidade, LocalDate data);
-			def void reservar(int quantidade);
-			def void liberarReserva(int quantidade);
-			def boolean podeDarSaida(int quantidade);
-
-			Repository SaldoEstoqueRepositorio {
-				@SaldoEstoque obterPorSku(@SkuId sku);
-				List<@SaldoEstoque> buscarAbaixoDoMinimo();
-			}
+			- UsuarioId id
+			String login
+			- Perfil perfil
 		}
-		ValueObject SaldoId { String valor }
+		ValueObject UsuarioId { String valor }
+		enum Perfil { GERENTE, CAIXA }
 	}
-
-	Aggregate Movimentacoes {
-		Entity Movimentacao {
-			aggregateRoot
-			- MovimentacaoId id
-			- SkuId sku
-			- TipoMovimentacao tipo   /* ENTRADA, SAIDA_VENDA, SAIDA_DESCARTE, SAIDA_DEVOUCAO, SAIDA_RECALL */
-			int quantidade
-			LocalDateTime data
-			String documentoOrigemId   /* vendaId, requisicaoId, recallId, etc. */
-			String observacao nullable
-
-			Repository MovimentacaoRepositorio {
-				@Movimentacao obter(@MovimentacaoId id);
-				List<@Movimentacao> buscarPorSku(@SkuId sku);
-				List<@Movimentacao> buscarPorPeriodo(LocalDateTime inicio, LocalDateTime fim);
-			}
-		}
-		ValueObject MovimentacaoId { String valor }
-		enum TipoMovimentacao { ENTRADA, SAIDA_VENDA, SAIDA_DESCARTE, SAIDA_DEVOLUCAO, SAIDA_RECALL }
-	}
-
-	Service EstoqueServico {
-		int consultarDisponivel(@SkuId sku);
-		void processarBaixaPorVenda(@VendaId vendaId);
-		void processarEntradaPorRequisicao(@RequisicaoId requisicaoId, int quantidade);
-	}
-}
-
 }

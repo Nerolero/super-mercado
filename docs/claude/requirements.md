@@ -1,0 +1,49 @@
+# Project requirements (grading checklist)
+
+Source: professor's slide "Trabalho em grupo". Tick items as they are delivered. `[?]` = needs clarification (see `decisions.md`).
+
+## Scope
+- [ ] Web system that stores data in a **relational database**
+- [ ] Group of 4–6 members; each member delivers ONE of:
+  - 2 high-complexity features, or
+  - 1 medium + 2 low, or
+  - 4 low
+- [ ] Every feature is **complete** (end to end: screen → application → domain → database) and **not read-only** (it must create, change or remove data)
+
+## Repository
+- [ ] All artifacts (code, docs, models) on GitHub, public OR private with access for `@profsauloaraujo`
+- [ ] Java. Suggested: Spring Boot, JPA, Angular or Vaadin
+
+## Artifacts
+| # | Artifact | Location | Who makes it | Done |
+|---|----------|----------|--------------|------|
+| A1 | Domain description using the ubiquitous language | `docs/dominio.md` | Claude drafts, group reviews | [ ] |
+| A2 | User story map | `docs/mapa-historias.md` (+ image if drawn elsewhere) | Group (Claude can draft text version) | [ ] |
+| A3 | High-fidelity prototypes | `docs/prototipos/` (Figma export/link) | Group (outside Claude) | [ ] |
+| A4 | Subdomain model(s) in Context Mapper | `model/*.cml` | Claude | [ ] |
+| A5 | BDD test scenarios | `**/src/test/resources/**/*.feature` | Claude, examples from group | [ ] |
+| A6 | Cucumber automation of the scenarios | `**/src/test/java/**` | Claude | [ ] |
+
+## Architecture
+- [ ] DDD levels adopted and visible:
+  - **Preliminary** → `docs/dominio.md` (domain description, glossary) [?] exact meaning confirmed by a lesson
+  - **Strategic** → subdomains (core/support/generic) + ContextMap in `model/*.cml`
+  - **Tactical** → aggregates, entities, VOs, services, repositories, events in `model/*.cml`
+  - **Operational** → domain code mirroring the CML (lesson 5)
+- [ ] Clean architecture (dependency rule, see `architecture.md`)
+- [ ] **4 or more** of: Iterator, Decorator, Observer, Proxy, Strategy, Template Method — each one documented in the table below
+- [ ] Persistence layer with object-relational mapping (JPA)
+- [ ] Web presentation layer
+
+## Design patterns used
+| Pattern | Class(es) | Feature | Why it fits |
+|---------|-----------|---------|-------------|
+| Observer | | | |
+| Strategy | | | |
+| Template Method | | | |
+| Decorator / Proxy / Iterator | | | |
+
+## Features
+| Member | Feature | Complexity | Writes data? | CML | .feature | Domain | JPA | Web | Pattern |
+|--------|---------|------------|--------------|-----|----------|--------|-----|-----|---------|
+| | | | | | | | | | |

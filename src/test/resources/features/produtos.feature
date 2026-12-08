@@ -1,4 +1,5 @@
 # language: pt
+# OBSOLETO: descreve o modelo antigo LoteTag (compras, fornecedores). Reescrever a partir de docs/dominio.md na sessão da funcionalidade.
 Funcionalidade: Gerenciar produtos
   O gerente cadastra os produtos que a loja vende, cada um com uma só categoria,
   código de barras único, preço de venda maior que zero e estoque mínimo.

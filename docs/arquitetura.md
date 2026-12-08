@@ -1,51 +1,55 @@
 # Arquitetura
 
+Fonte do domínio: `docs/dominio.md` (contextos na seção 2, mapa na seção 3, eventos na seção 4.3).
+Organização igual à do exemplo do professor (sgb-2025-01): arquitetura limpa, um módulo Maven por camada e um módulo de domínio por contexto delimitado.
+
 ## Módulos
 
-O projeto segue a arquitetura limpa, com um módulo Maven por camada e um módulo de domínio por subdomínio. A organização abaixo é a do exemplo publicado pelo professor (sgb-2025-01); o plano de trabalho previa o gerador do D5, que usa nomes parecidos (`ui-backend`, `ui-frontend`). A escolha final está em aberto (pergunta 3 ao professor).
-
-| Módulo | Conteúdo |
-|---|---|
-| `pai` | Versões e plugins comuns |
-| `dominio-compartilhado` | Perfis (Caixa, Gerente), exceção de domínio, interfaces de evento |
-| `dominio-estoque` (principal) | Categoria, Produto, Fornecedor, Compra (com a conferência), Lote, Tarefa recorrente |
-| `dominio-qualidade` (suporte) | Recall, Devolução |
-| `dominio-comercial` (suporte) | Promoção, Venda |
-| `aplicacao` | Serviços de aplicação e consultas (resumos) dos 3 subdomínios: o lado de leitura |
-| `infraestrutura` | Entidades JPA (separadas do domínio), repositórios Spring Data, implementação dos eventos |
-| `apresentacao-backend` | Controladores REST e Swagger UI |
-| `apresentacao-frontend` | Angular (ou `apresentacao-vaadin`) |
+| Módulo | Conteúdo | Dono |
+|---|---|---|
+| `pai` | Versões e plugins comuns | Luís |
+| `dominio-compartilhado` | Shared Kernel: `SkuId`, `LoteId`, `VendaId`, eventos da seção 4.3, `EventoBarramento` / `EventoObservador` | quem publica o evento define o evento |
+| `dominio-catalogo` | SKU, Categoria, Tag | Luís (Tags: William) |
+| `dominio-rastreabilidade` | Lote, FEFO (`OrdemDeSaida`), Ajuste de inventário, Baixa por perda, Recall | Luís (Recall: Tomás) |
+| `dominio-reposicao` | Sugestão de Reposição, Requisição de Loja | Luís |
+| `dominio-comercial` | Promoção, Teto de desconto, Preço final | William |
+| `dominio-motor-edr` | Regra EDR, Execução de regra, Notificação, Simulação | William |
+| `dominio-vendas` | Venda, Item da venda, Cupom | Tomás |
+| `dominio-devolucoes` | Devolução de Cliente, Devolução ao CD, Guia de Devolução | Tomás |
+| `dominio-acesso` | Usuário, Perfil (Gerente, Caixa) | Tomás |
+| `aplicacao` | Serviços de aplicação e consultas (resumos): lado de leitura | cada um, do seu contexto |
+| `infraestrutura` | Entidades JPA (separadas do domínio), repositórios Spring Data, implementação do `EventoBarramento`, migrações Flyway | cada um, do seu contexto |
+| `apresentacao-backend` | Controladores REST e Swagger UI | cada um, do seu contexto |
+| `apresentacao-frontend` | Páginas HTML/CSS/JS servidas pelo Spring Boot | cada um, do seu contexto |
 
 ## Regra de dependência
 
-- Domínio não depende de aplicação, infraestrutura nem apresentação, e não importa Spring nem JPA.
-- `dominio-qualidade` e `dominio-comercial` dependem de `dominio-estoque`; **nunca o contrário**. Por isso Compra e Fornecedor ficam em Estoque (a conferência cria lotes sem dependência entre módulos) e a Venda fica em Comercial (usa as promoções e dá baixa nos lotes de Estoque).
-- Agregados se referenciam só por identificador. Entre subdomínios, guardam o identificador como texto (ex.: `loteId`).
+- Apresentação e infraestrutura → aplicação → domínio. O domínio não importa Spring, JPA nem web.
+- Todo `dominio-<contexto>` depende só de `dominio-compartilhado`. Nenhum ciclo entre módulos.
+- Contextos se referenciam **só por identificador** (`SkuId`, `LoteId`, `VendaId`), nunca pela classe do outro contexto.
+- Comunicação de um downstream para um upstream é feita **por evento** (Observer), nunca por chamada direta. Ex.: Vendas não chama Rastreabilidade para dar baixa; publica `SellOutRegistrado` e Rastreabilidade reage.
 - A entidade JPA é separada do agregado; a conversão fica na infraestrutura.
 
 ## Contratos entre pessoas
 
-| Contrato | Oferece | Usa | Assinatura |
-|---|---|---|---|
-| Criar lote | Pessoa 2 (Lote) | Pessoa 1 (conferência) | `LoteId criar(numero, produtoId, compraId, fornecedorId, dataEntrega, validade, quantidade, local)` |
-| Lotes comprados do produto | Pessoa 2 | Pessoa 3 (recall) | `List<LoteRecebido> consultar(produtoId)` |
-| Bloquear lote / colocar em recall | Pessoa 2 | Pessoa 3 (recall), Pessoa 2 (tarefas) | `void bloquear(loteId, motivo)`, `void colocarEmRecall(loteId)` |
-| Status do lote | Pessoa 2 | Pessoa 3 (promoções) | `StatusLote status(loteId)`, `boolean impedido(loteId)` |
-| Itens recebidos da compra | Pessoa 1 | Pessoa 3 (devoluções) | `int quantidadeRecebida(compraId, produtoId)` |
-| Registrar devolução da conferência | Pessoa 3 | Pessoa 1 (conferência) | `DevolucaoId registrarDaConferencia(compraId, produtoId, quantidade, motivo)` |
-| Ordem de saída do produto | Pessoa 2 | Venda | `List<Lote> ordemDeSaida(produtoId, hoje)` |
-| Baixa por venda | Pessoa 2 | Venda | `void baixarPorVenda(loteId, quantidade)` |
-| Preço final | Pessoa 3 | Venda, consulta de preço | `BigDecimal precoFinal(loteId, produtoId, categoriaId, dia)` |
+| Contrato | Oferece | Usa |
+|---|---|---|
+| `SkuId`, tags do SKU | Luís (Catálogo) | William (EDR, Comercial), Tomás |
+| `OrdemDeSaida` FEFO e situação do lote | Luís (Rastreabilidade) | Tomás (PDV) |
+| Eventos `ValidadeProxima`, `EstoqueBaixo`, `StatusDoLoteAlterado` | Luís | William (Motor EDR), Tomás (Vendas), William (Comercial) |
+| Evento `SellOutRegistrado` e `VendaId` | Tomás (Vendas) | Luís (baixa FEFO, giro), William (Motor EDR) |
+| Eventos de recall e de devolução | Tomás | Luís (muda a situação e a quantidade do lote) |
+| `Preco` final | William (Comercial) | Tomás (PDV) |
+| Evento `RegraDisparada` (consequências) | William (Motor EDR) | William (Comercial), Luís (Reposição) |
 
-Cada dono publica a interface com uma implementação em memória, para os outros trabalharem antes da versão final.
+Enquanto o dono não termina, os outros usam uma implementação simples (em memória) da interface.
 
 ## Convenções
 
-- Uma exceção de domínio única para regra violada, com mensagem em português igual à dos arquivos `.feature`.
-- Nomes de classes, métodos e campos iguais ao glossário (`docs/glossario.md`).
-- A data de referência ("hoje") entra como parâmetro ou por um relógio injetado, para os cenários usarem 18/11/2026.
-- Cenários BDD em português (`# language: pt`), no nível do negócio, um arquivo por funcionalidade.
+- Nomes de classes, métodos e campos iguais à seção 4 de `docs/dominio.md`. Termo novo entra primeiro lá.
+- Validação com `org.apache.commons.lang3.Validate`, mensagens em português iguais às dos arquivos `.feature`.
+- Cenários BDD em português (`# language: pt`), um arquivo por funcionalidade. Data de referência: quarta, 18/11/2026.
 
 ## Fora do escopo
 
-Gestão financeira, emissão fiscal (NFC-e e NF-e) e indicadores de giro: ver decisões D30 a D32 em `docs/decisoes.md`.
+Compra de fornecedores externos, emissão fiscal real (NF-e/NFC-e com SEFAZ), gestão financeira (`docs/dominio.md` seção 1).

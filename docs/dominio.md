@@ -1,67 +1,286 @@
-# Descrição do domínio — LoteTag
+# Domínio — Supermercado Cooperado (EDR)
 
-## O problema do gerente
+Documento único e oficial do domínio: visão, subdomínios, mapa de contextos, linguagem onipresente, funcionalidades e o que cada um tem que fazer.
 
-O **gerente** de uma loja de supermercado é responsável por tudo o que entra e sai da prateleira. Seu maior risco é a **validade**: um laticínio esquecido no fundo da câmara fria vence, vira prejuízo e, se for vendido, vira problema sanitário. Quando a Anvisa publica um **comunicado** de recall, ele precisa saber em minutos quais **lotes** daquele **produto** comprou, onde estão e quantas unidades ainda restam.
+- **Integrantes:** **William** (Pessoa 1), **Luís** (Pessoa 2) e **Tomás** (Pessoa 3). Cada um trabalha sozinho a partir daqui.
+- **Pendências:** itens marcados **[a confirmar: Nome]** são decisões que **essa pessoa tem que tomar**, registrar em `docs/decisoes.md` e avisar no grupo. Lista completa por pessoa na **seção 9**.
+- **Substitui** `docs/glossario.md` e a versão anterior deste arquivo (modelo antigo "LoteTag", com fornecedores e compras).
+- **Fonte das funcionalidades:** PDF "Mapeamento de histórias oficial" (18 funcionalidades).
 
-A loja faz parte de uma **cooperativa**: uma rede de mercados associados que compram juntos. A loja compra só dos **centros de distribuição (CDs)** da cooperativa, que são os seus **fornecedores**; os CDs compram direto da indústria. A indústria aparece no sistema como **fabricante** do produto: é ela que numera os lotes e pode anunciar um recall.
+---
 
-O LoteTag atende **uma loja** e **dois usuários**: o **gerente**, que cuida de compras, validade, recall e promoções, e o **caixa**, que registra as **vendas**. O gerente também pode vender. Cada um entra com o seu **perfil**, que decide o que vê. A quantidade de um lote muda por **venda**, **descarte**, **devolução** e **recall**.
+## 1. Visão (nível preliminar do DDD)
 
-## Subdomínios
+O sistema atende **uma loja** participante de uma **cooperativa de supermercados**.
+**Todo o abastecimento vem do CD (Centro de Distribuição) da cooperativa.** A loja não compra da indústria nem de fornecedores locais: ela apenas envia **Requisições de Loja** ao CD e recebe as cargas dele.
 
-| Subdomínio | Tipo | Módulo do D5 | O que cobre |
+- **Usuários:** o **Gerente** (dono da loja: catálogo, regras, lotes, reposição, promoções) e o **Operador de Caixa** (PDV).
+- **A cooperativa não usa o sistema.** Ela é ambiente regulatório: o **teto de desconto** e as exigências da **ANVISA** são regras no código.
+- **O diferencial é o Motor EDR** (Event-Driven Rules): o gerente cria **Regras EDR** (Gatilho → Condição → Consequência) e o sistema as avalia quando acontecem eventos de domínio (venda no caixa, validade próxima, estoque baixo).
+- **O SKU é o item mais granular do catálogo. O estoque físico e a validade estão no Lote.**
+
+Fora do escopo: compra de fornecedores externos, emissão fiscal real (NF-e/NFC-e com SEFAZ), gestão financeira (caixa, contas, conciliação).
+
+---
+
+## 2. Subdomínios (nível estratégico)
+
+| Subdomínio / contexto | Tipo **[a confirmar: Luís]** | Responsabilidade |
+|---|---|---|
+| **Motor EDR** | Principal (core) | Regras EDR, avaliação dos eventos, disparo das consequências, histórico de execuções, simulação |
+| **Rastreabilidade** | Principal (core) | Lotes, validade, ordem FEFO, quantidade por lote, quarentena, recall, ajustes de inventário |
+| **Reposição** | Suporte | Sugestão de Reposição e Requisição de Loja ao CD |
+| **Comercial** | Suporte | Promoções, teto da cooperativa, preço final |
+| **Catálogo** | Suporte | SKUs, Categorias, Tags |
+| **Devoluções** | Suporte | Devolução de Cliente (B2C) e Devolução ao CD (B2B) |
+| **Vendas (PDV)** | Genérico | Frente de caixa, Venda, Sell-out |
+| **Acesso** | Genérico | Login e perfis (Gerente, Caixa) |
+
+Justificativa dos tipos: o que diferencia o produto é automatizar a loja com regras (EDR) sobre lotes rastreados (FEFO e recall). Catálogo, PDV e login existem em qualquer supermercado.
+O CML atual marca 5 contextos como principais; o exemplo do professor tem um principal, um de suporte e um genérico. Reduzir para 2 principais deixa a classificação defensável.
+
+**Estoque [a confirmar: Luís]:** o CML atual tem um contexto Estoque (`SaldoEstoque`, `Movimentacao`). Como "o estoque físico está no Lote", o saldo de um SKU é a soma das quantidades dos seus lotes. **Proposta:** absorver Estoque em Rastreabilidade, para não haver dois donos da mesma quantidade. Se o grupo mantiver Estoque, ele deve ser só leitura (saldos calculados a partir dos lotes).
+
+---
+
+## 3. Mapa de contextos
+
+```mermaid
+flowchart LR
+  CAT["Catálogo"]
+  RAS["Rastreabilidade"]
+  VEN["Vendas (PDV)"]
+  EDR["Motor EDR"]
+  REP["Reposição"]
+  COM["Comercial"]
+  DEV["Devoluções"]
+  ACE["Acesso"]
+  CAT -->|SkuId, tags| RAS
+  CAT -->|SkuId, tags| EDR
+  CAT -->|SkuId| COM
+  CAT -->|SkuId| REP
+  RAS -->|lotes FEFO, bloqueio| VEN
+  COM -->|preço final| VEN
+  VEN -->|SellOutRegistrado| EDR
+  VEN -->|SellOutRegistrado: baixa nos lotes| RAS
+  RAS -->|ValidadeProxima, EstoqueBaixo, StatusDoLoteAlterado| EDR
+  EDR -->|consequência: sugerir promoção| COM
+  EDR -->|consequência: criar sugestão/requisição| REP
+  RAS -->|lotes em quarentena| DEV
+  VEN -->|venda original| DEV
+  DEV -->|lote devolvido/baixado| RAS
+```
+
+Seta = "o de cima (upstream) fornece, o de baixo (downstream) usa". Em CML: `Upstream [U,S] -> [D,C] Downstream` (cliente-fornecedor).
+
+**Shared Kernel** (módulo `dominio-compartilhado`, como no exemplo do professor): identificadores usados por mais de um contexto (`SkuId`, `LoteId`, `VendaId`), os eventos de domínio da tabela 4.3 e a interface `EventoBarramento` / `EventoObservador`.
+
+Regras de dependência:
+- Contextos se referenciam **só por identificador** (`SkuId`, `LoteId`), nunca pela classe do outro contexto.
+- Comunicação "para trás" (de um downstream para um upstream) é feita **por evento** (Observer), nunca por chamada direta. Exemplo: Vendas não chama Rastreabilidade para dar baixa; publica `SellOutRegistrado` e Rastreabilidade reage.
+- Nenhum ciclo entre módulos Maven.
+
+---
+
+## 4. Linguagem onipresente
+
+Usar exatamente estes termos em telas, cenários BDD, CML e código. A coluna "No código" é o nome da classe ou do enum.
+
+### 4.1 Termos
+
+| Termo | No código | Contexto | Definição | Não usar |
+|---|---|---|---|---|
+| CD | — | todos | Centro de Distribuição da cooperativa; única origem das mercadorias e destino das devoluções B2B | fornecedor, indústria |
+| Cooperativa | — | Comercial | Entidade reguladora sem login; define o teto de desconto | — |
+| Gerente | `Perfil.GERENTE` | Acesso | Usuário com acesso total | administrador, dono |
+| Operador de Caixa | `Perfil.CAIXA` | Acesso | Usuário restrito ao PDV | vendedor |
+| SKU | `Sku` | Catálogo | Item mais granular do catálogo (ex.: Iogurte Morango 170g) | produto (aceito só em tela) |
+| GTIN | `Gtin` (VO) | Catálogo | Código de barras do SKU (EAN-8/13/14), com dígito verificador | código, EAN solto |
+| NCM, CEST | `Ncm`, `Cest` (VO) | Catálogo | Códigos fiscais do SKU | — |
+| Unidade de medida | `UnidadeDeMedida` | Catálogo | Unidade de venda (UN, KG, L...) | — |
+| Situação do SKU | `SituacaoSku` (ATIVO, INATIVO) | Catálogo | SKU inativo não é vendido nem excluído | excluir |
+| Categoria | `Categoria` | Catálogo | Classificação mercadológica do SKU (ex.: Perecíveis, Limpeza) | seção |
+| Tag | `Tag` | Catálogo | Rótulo semântico de SKU ou Categoria, usado pelas Regras EDR | etiqueta |
+| Tag base | `Tag` com `base = true` | Catálogo | Tag do sistema (ex.: `PERECIVEL`), não pode ser editada nem apagada | tag fixa |
+| Tag customizada | `Tag` com `base = false` | Catálogo | Tag criada pelo gerente (ex.: `ALTO_LUCRO`, `PROMOCAO_LOCAL`) | — |
+| Lote | `Lote` | Rastreabilidade | Unidades de um SKU fabricadas juntas, com número, validade e quantidade; unidade rastreada para FEFO e recall | — |
+| Validade | `validade` (`LocalDate`) | Rastreabilidade | Último dia em que o lote pode ser vendido | vencimento (aceito em tela) |
+| Validade próxima | `ValidadeProxima` (evento) | Rastreabilidade | Faltam N dias ou menos para a validade **[a confirmar: Luís — N; proposta antiga: 7]** | alerta de vencimento |
+| FEFO | `OrdemDeSaida` | Rastreabilidade | First Expired, First Out: a saída usa primeiro o lote de validade mais próxima | FIFO |
+| Situação do lote | `SituacaoLote` (ATIVO, EM_QUARENTENA, ESGOTADO, VENCIDO, DEVOLVIDO, DESCARTADO) **[a confirmar: Luís, com Tomás]** | Rastreabilidade | Lote fora de ATIVO não é vendido | status |
+| Quarentena | `SituacaoLote.EM_QUARENTENA` | Rastreabilidade | Lote em recall ou avariado, separado fisicamente e bloqueado no PDV | bloqueado |
+| Recall | `Recall` | Rastreabilidade | Caso aberto por ordem da ANVISA ou do fabricante que coloca lotes em quarentena e termina com um destino final | — |
+| Destino final | `DestinoFinal` (DEVOLUCAO_AO_CD, DESTRUICAO) | Rastreabilidade | O que foi feito com o lote ao encerrar o recall | — |
+| Tarefa de recolhimento | `TarefaDeRecolhimento` | Rastreabilidade | Afazer do gerente para retirar o lote da prateleira | tarefa recorrente (termo antigo) |
+| Ajuste de inventário | `AjusteDeInventario` | Rastreabilidade | Correção manual da quantidade de um lote após contagem | — |
+| Baixa por perda | `BaixaPorPerda` | Rastreabilidade | Saída de unidades de um lote por avaria, quebra ou furto, com motivo | descarte |
+| Motivo da perda | `MotivoPerda` (AVARIA, QUEBRA, FURTO, VENCIMENTO) **[a confirmar: Luís]** | Rastreabilidade | Justificativa obrigatória da baixa por perda | — |
+| Saldo do SKU | calculado | Rastreabilidade | Soma das quantidades dos lotes ativos do SKU | estoque (como entidade) |
+| Estoque mínimo / de segurança | `estoqueDeSeguranca` | Reposição | Quantidade abaixo da qual o SKU precisa de reposição | ponto de pedido (aceito) |
+| Giro diário | `giroDiario` | Reposição | Média de unidades vendidas por dia, calculada a partir dos Sell-outs **[a confirmar: Luís — período]** | — |
+| Sugestão de Reposição | `SugestaoDeReposicao` | Reposição | Quantidade que o sistema propõe requisitar ao CD para um SKU; o gerente pode ajustar | sugestão de compra |
+| Requisição de Loja | `RequisicaoDeLoja` | Reposição | Pedido formal de abastecimento ao CD, criado pelo gerente a partir das sugestões | compra, pedido |
+| Promoção | `Promocao` | Comercial | Desconto percentual sobre um SKU ou um lote, com vigência, que pode ser encerrado | oferta |
+| Alvo da promoção | `AlvoPromocao` (SKU, LOTE) | Comercial | Sobre o que o desconto incide | — |
+| Teto de desconto | `TetoDeDesconto` | Comercial | Percentual máximo permitido pela cooperativa **[a confirmar: William — valor]** | limite |
+| Preço de venda | `precoDeVenda` (`BigDecimal`) | Comercial | Preço normal do SKU | — |
+| Preço final | `Preco` (interface) | Comercial | Preço de venda após as promoções aplicáveis | preço promocional |
+| Venda | `Venda` | Vendas | O que o cliente leva no caixa; tem itens, total e forma de pagamento | compra |
+| Item da venda | `ItemVenda` | Vendas | SKU, lote (escolhido por FEFO), quantidade e preço final | — |
+| Cupom | `Cupom` | Vendas | Comprovante da venda (sem valor fiscal nesta versão) | nota, cupom fiscal |
+| Sell-out | `SellOutRegistrado` (evento) | Vendas | Fato "venda finalizada" que baixa os lotes e alimenta o Motor EDR | VendaFinalizada |
+| Devolução de Cliente | `DevolucaoDeCliente` | Devoluções | Retorno ao caixa de item vendido, por defeito ou arrependimento (B2C); referencia a venda e o lote | troca |
+| Destinação da devolução | `DestinacaoDevolucao` (RETORNAR_AO_ESTOQUE, AVARIA) | Devoluções | O que o gerente decide fazer com o item devolvido | — |
+| Devolução ao CD | `DevolucaoAoCd` | Devoluções | Retorno ao CD de lotes em quarentena ou avariados (B2B) | devolução ao fornecedor |
+| Guia de Devolução | `GuiaDeDevolucao` | Devoluções | Documento que formaliza e rastreia a Devolução ao CD | — |
+| Regra EDR | `RegraEdr` | Motor EDR | Gatilho + Condição + Consequência, criada pelo gerente; pode ser ativada, editada e desativada | regra de automação, tarefa |
+| Gatilho | `Gatilho` | Motor EDR | Tipo de evento que inicia a avaliação (ex.: `SellOutRegistrado`, `ValidadeProxima`, `EstoqueBaixo`) | trigger |
+| Condição | `Condicao` | Motor EDR | Expressão sobre o evento e o SKU (ex.: tag = `PERECIVEL` e dias para vencer < 7) | — |
+| Consequência | `Consequencia` | Motor EDR | Ação disparada quando a condição é verdadeira: `NotificarGerente`, `SugerirPromocao`, `CriarSugestaoDeReposicao`, `BloquearLote` **[a confirmar: William — lista]** | ação |
+| Execução de regra | `ExecucaoDeRegra` | Motor EDR | Registro de que uma regra foi avaliada e disparou: data/hora, evento, consequência | log, alerta |
+| Notificação | `Notificacao` | Motor EDR | Aviso na tela do gerente gerado por uma consequência | alerta |
+| Simulação | `Simulacao` | Motor EDR | Avaliação de uma regra contra o histórico do mês anterior, sem executar consequências | — |
+
+### 4.2 Regras de negócio já acordadas
+
+1. Todo lote entra a partir de carga do CD.
+2. A venda sai sempre pela ordem FEFO; lote vencido, em quarentena ou esgotado não é vendido.
+3. Promoção com desconto acima do teto da cooperativa é rejeitada.
+4. SKU não é excluído, é inativado (preserva histórico de vendas e movimentações).
+5. Tag base não pode ser editada nem apagada.
+6. Encerrar recall exige destino final.
+7. Baixa por perda exige motivo.
+8. Data de referência dos exemplos BDD: quarta, 18/11/2026.
+
+### 4.3 Eventos de domínio (Shared Kernel)
+
+| Evento | Publicado por | Observado por |
+|---|---|---|
+| `SellOutRegistrado` | Vendas | Rastreabilidade (baixa FEFO), Motor EDR, Reposição (giro) |
+| `ValidadeProxima` | Rastreabilidade | Motor EDR |
+| `EstoqueBaixo` | Rastreabilidade | Motor EDR, Reposição |
+| `StatusDoLoteAlterado` | Rastreabilidade | Vendas (bloqueio), Comercial (encerra promoção do lote), Motor EDR |
+| `RegraDisparada` | Motor EDR | Comercial, Reposição (executam a consequência) |
+
+---
+
+## 5. Funcionalidades oficiais (mapa de histórias) por contexto
+
+Requisito do professor: cada funcionalidade completa e **não apenas leitura**.
+
+| # | Funcionalidade | Compl. | Contexto | Grava dados? | Observação |
+|---|---|---|---|---|---|
+| 1 | Motor EDR (Gerenciar Regras) | Média | Motor EDR | Sim | Histórias 4=5 e 7=8=9 repetidas no PDF |
+| 2 | Gerenciar Tags | Baixa | Catálogo | Sim | |
+| 3 | Gerenciar Produtos | Baixa | Catálogo | Sim | Depende de Categorias existirem (ver P3) |
+| 4 | Gerenciar Lotes | Média | Rastreabilidade | Sim | |
+| 5 | Gerenciar Recall | Baixa | Rastreabilidade | Sim | |
+| 6 | Gerenciar Devoluções ao CD (B2B) | Baixa | Devoluções | Sim | |
+| 7 | Painel de Reposição | Média | Reposição | Sim | |
+| 8 | Gerenciar Promoções | Baixa | Comercial | Sim | |
+| 9 | Consultar Relatórios | Baixa | Rastreabilidade + Vendas | **Não** | Viola "não pode ser apenas leitura" (ver P1) |
+| 10 | PDV Frente de Caixa | Alta | Vendas | Sim | |
+| 11 | Gerenciar Devoluções de Cliente (B2C) | Média | Devoluções | Sim | |
+| 12 | Autenticação e Perfis | Baixa | Acesso | Mínimo | Login só lê credenciais (ver P1) |
+| 13 | Simulador de Regras | Média | Motor EDR | Depende | Grava só se a simulação for salva (ver P1) |
+| 14 | Auditoria do EDR | Baixa | Motor EDR | **Não** | Leitura (ver P1) |
+| 15 | Recebimento de Carga | Média | Rastreabilidade | Sim | |
+| 16 | Controle de Inventário | Baixa | Rastreabilidade | Sim | |
+| 17 | Dashboard do Gerente | Média | vários | **Não** | Leitura (ver P1) |
+| 18 | Motor de Avaliação Automática | Alta | Motor EDR | Sim | |
+
+O PDF lista 18 títulos. "Gestão de Categorias" aparecia no documento de visão mas **não** está no mapa oficial.
+
+---
+
+## 6. Inconsistências encontradas, propostas e responsáveis
+
+O responsável **tem que** decidir, registrar em `docs/decisoes.md` e avisar no grupo. Se não decidir, vale a proposta.
+
+| # | Problema | Proposta | Responsável |
 |---|---|---|---|
-| Estoque | **Principal** | dominio-estoque | Categoria, Produto, Fornecedor, Compra (com a conferência de recebimento), Lote, Tarefa recorrente e Tarefa |
-| Qualidade | Suporte | dominio-qualidade | Recall, Devolução |
-| Comercial | Suporte | dominio-comercial | Promoção, Venda |
+| P1a | Consultar Relatórios e Auditoria do EDR só leem dados; Autenticação quase não grava | Não contam para a cota (seção 8). Opcional: dar escrita (ex.: cadastro de usuários em Autenticação) | **Tomás** |
+| P1b | Dashboard do Gerente só lê dados | Não conta para a cota (seção 8) | **Luís** |
+| P1c | Simulador de Regras só grava se a simulação for salva | Salvar a simulação (regra, período, quantos disparos) | **William** |
+| P2a | Sobreposições no tema da Pessoa 2: Lotes h1 (XML/GS1) = Recebimento de Carga; Produtos h4 (importar XML) idem; Lotes h4 (ajustar quantidade) = Inventário h2; Lotes h5 (alerta) = Dashboard h1 | Entrada por XML/GS1 → Recebimento de Carga; ajuste e baixa → Inventário; alerta → Dashboard + evento `ValidadeProxima`. Lotes fica com: cadastro manual, FEFO, listagem | **Luís** |
+| P2b | Sobreposições no EDR: EDR h6 (histórico) = Auditoria; EDR h7 (notificação) = Motor de Avaliação; histórias 4=5 e 7=8=9 repetidas no PDF | Histórico → Auditoria (Tomás só exibe); disparo e notificação → Motor de Avaliação; corrigir o PDF | **William** |
+| P2c | Sobreposições no tema da Pessoa 3: Recall h5 (devolução ao CD) e Devoluções ao CD h3 (abater estoque) | Recall só escolhe o destino final; a Devolução ao CD gera a guia e publica o evento; a baixa da quantidade é feita por Rastreabilidade (Luís) ao observar o evento | **Tomás** |
+| P3 | Gerenciar Produtos associa Categoria, mas não há funcionalidade de Categorias | Categorias como lista inicial fixa (migração SQL) | **Luís** |
+| P4 | Contexto Estoque duplica a quantidade dos lotes | Absorver em Rastreabilidade (seção 2) | **Luís** |
+| P5 | Integrações externas (consulta ao CCG, XML da NF-e, GS1) | Validar só o dígito verificador do GTIN (regra pública GS1, sem rede); CCG, XML e GS1 atrás de interfaces com implementação simples, ou fora do escopo | **Luís** |
+| P6 | Nome do evento de venda: `VendaFinalizada` (mapa) × `SellOutRegistrado` (visão/CML) | Usar `SellOutRegistrado`; Tomás define o conteúdo do evento (SKU, lote, quantidade, data) | **Tomás** |
+| P7 | PDV h1 diz "itens de uma compra" | Usar "Venda" | **Tomás** |
+| P8 | 5 contextos marcados como principais no CML | 2 principais (seção 2) | **Luís** |
+| P9a | Valores de Rastreabilidade e Reposição: N de "validade próxima", situações do lote, motivos de perda, fórmula da sugestão (giro × estoque de segurança × período) | Preencher antes de escrever os cenários | **Luís** |
+| P9b | Valores de Comercial e EDR: teto de desconto da cooperativa, lista de consequências EDR, formato da Condição | Preencher antes de escrever os cenários | **William** |
+| P9c | Valores de Vendas e Devoluções: formas de pagamento, prazo para devolução de cliente, destinações da devolução | Preencher antes de escrever os cenários | **Tomás** |
+| P10 | Documentos antigos ainda descrevem o LoteTag: `glossario.md`, `arquitetura.md`, `padroes.md`, `decisoes.md` (D2–D4, D25–D28), `.feature` de compras, fornecedores e tarefas-recorrentes, `referencia-dominio/` | Luís remove ou marca como obsoletos e atualiza o CML; cada um reescreve os `.feature` das suas funcionalidades | **Luís** (limpeza e CML), **cada um** (seus `.feature`) |
+| P11 | Grupo com 3 integrantes; o requisito pede 4 a 6 | Confirmar com o professor | **Luís** |
 
-Qualidade e Comercial dependem de Estoque, e nunca o contrário. Por isso Compra e Lote ficam no mesmo subdomínio: a conferência de recebimento cria os lotes sem depender de outro módulo. Os perfis de Caixa e Gerente (autorização) ficam no módulo dominio-compartilhado. A venda fica em Comercial porque usa o preço final das promoções e dá baixa nos lotes de Estoque, e Comercial pode depender de Estoque; as notificações não têm modelagem própria.
+## 7. Padrões de projeto no modelo novo (proposta)
 
-O subdomínio principal (Estoque) é o que diferencia o LoteTag de uma planilha: saber, a cada dia, o **status** de cada lote, a **ordem de saída (FEFO)** e quais **tarefas** o gerente precisa fazer hoje.
+O `docs/padroes.md` amarra os padrões a funcionalidades que não existem mais. Remapeamento natural:
 
-## Fluxo 1 — da compra ao lote (Estoque)
+| Padrão | Onde | Funcionalidade |
+|---|---|---|
+| Observer | `EventoBarramento` + observadores dos eventos da seção 4.3 | Motor de Avaliação, PDV, Recall |
+| Strategy | `Consequencia` (interface) com uma implementação por tipo de ação | Motor EDR |
+| Decorator | `Preco` → `PrecoBase`, `PrecoComPromocao` | Promoções, PDV |
+| Iterator | `OrdemDeSaida implements Iterable<Lote>` (FEFO) | Lotes, PDV |
+| Template Method | `CalculoDeSugestao` (passos fixos: saldo → giro → estoque de segurança → quantidade; um passo variável) ou importação de carga (XML × GS1) | Reposição ou Recebimento de Carga |
 
-O gerente registra uma **compra** a um **fornecedor**, um CD da cooperativa (identificado por CNPJ único), com os **itens da compra**: produto, quantidade prevista (sempre maior que zero) e custo unitário, além da **entrega prevista**. A compra nasce **Pendente** e pode ser editada ou **Cancelada** enquanto estiver pendente.
+---
 
-Quando a mercadoria chega, o gerente faz a **conferência de recebimento**. Para cada item ele informa a quantidade recebida, o número do lote do fabricante, a **validade**, o **local** de entrada e o **estado do item conferido**:
+## 8. Distribuição das funcionalidades
 
-- **OK**: chegou tudo; vira lote.
-- **Divergência**: chegou menos que o previsto; vira lote com a quantidade recebida, e a falta fica registrada na compra (não gera devolução, porque não foi recebida).
-- **Avariado** ou **Recusado**: não vira lote e gera automaticamente uma **devolução** ao CD.
+Regra do professor, por integrante: **2 altas**, ou **1 média + 2 baixas**, ou **4 baixas**; cada uma completa e **não apenas leitura**.
+"Cota" = o que atende essa regra (só funcionalidades que gravam dados). "Também" = o restante do tema, dividido para equilibrar os pontos do grupo.
 
-O número do lote é único por produto e fornecedor. Ao concluir, a compra passa a **Recebida** e não volta atrás. **Lote nenhum é cadastrado à mão**: todo lote tem compra, fornecedor e data de entrega, e é essa rastreabilidade que permite o recall e as devoluções.
+| Pessoa | Tema | Cota (regra do professor) | Também | Pontos |
+|---|---|---|---|---|
+| 1 — **William** | Automação (EDR) | Motor EDR / Regras (M, 8) + Gerenciar Tags (B, 3) + Gerenciar Promoções (B, 4) | Motor de Avaliação Automática (A, 13), Simulador de Regras (M, 5) | 33 |
+| 2 — **Luís** | Catálogo e Estoque | Gerenciar Lotes (M, 8) + Gerenciar Produtos (B, 8) + Controle de Inventário (B, 3) | Painel de Reposição (M, 5), Recebimento de Carga (M, 5), Dashboard do Gerente (leitura, 3) | 32 |
+| 3 — **Tomás** | Loja, Recall e Devoluções | Devoluções de Cliente B2C (M, 5) + Gerenciar Recall (B, 5) + Devoluções ao CD (B, 3) | PDV Frente de Caixa (A, 8), Autenticação e Perfis (B, 5), Auditoria do EDR (leitura, 2), Relatórios (leitura, 2) | 30 |
 
-## Fluxo 2 — do lote à tarefa (Estoque)
+Mudanças em relação à divisão anterior (31 / 33 / 31):
+- **Promoções: Luís → William.** William não tinha uma segunda baixa que gravasse dados (Auditoria é só leitura). Promoções encaixa no tema: a consequência `SugerirPromocao` do EDR cria promoções.
+- **Auditoria do EDR: William → Tomás**, que já cuida das telas de leitura (Relatórios).
+- **Dashboard: Tomás → Luís.** Os dados do dashboard (validade próxima, itens em falta) são de Rastreabilidade e Reposição.
+- Cotas de todos ficam em "1 média + 2 baixas" que gravam dados, sem depender de interpretação.
+- Relatórios, Auditoria e Dashboard não contam para a cota de ninguém (P1).
 
-Cada produto pertence a uma só **categoria** e tem um **estoque mínimo**. O **estoque disponível** é a soma dos lotes ativos e perto do vencimento; quando fica abaixo do mínimo, o produto aparece como **item em falta**, com a compra pendente que o repõe, se houver.
+**[a confirmar: Luís]** O requisito pede grupos de **4 a 6** integrantes; o grupo tem 3. Confirmar com o professor se o grupo foi autorizado.
 
-O **status do lote** é calculado pela validade e pelos **dias restantes**: **Ativo**, **Perto do vencimento** (7 dias ou menos) ou **Vencido**. **Bloqueado** e **Em recall** prevalecem sobre esses; **Esgotado** indica quantidade zero. A **ordem de saída (FEFO)** lista os lotes disponíveis do que vence primeiro para o que vence por último.
+Padrões de projeto por pessoa (seção 7): **William** → Strategy (`Consequencia`), Decorator (`Preco`), Observer (observadores do Motor de Avaliação); **Luís** → Iterator (`OrdemDeSaida` FEFO), Template Method (`CalculoDeSugestao`); **Tomás** → Observer (publica `SellOutRegistrado` e eventos de devolução).
 
-Para não depender da memória do gerente, cada categoria tem **tarefas recorrentes**. Uma tarefa recorrente tem um **gatilho** (quantos dias antes da validade) e uma **ação**: Retirar da prateleira, Revisar o lote, Aplicar desconto (%) ou Bloquear lote. No dia do gatilho, o sistema gera uma **tarefa** para cada lote da categoria, com prazo nesse dia, sem nunca gerar duas tarefas da mesma tarefa recorrente para o mesmo lote. Lotes bloqueados ou em recall não geram tarefas. Quando o gerente marca a tarefa como feita, a ação é executada: "Aplicar desconto" cria uma **promoção** do lote; "Bloquear lote" faz o **bloqueio**. Uma tarefa não feita no prazo fica **Atrasada**.
+---
 
-O gerente também pode bloquear um lote (com motivo) ou registrar um **descarte** (Vencido ou Avariado), que nunca passa da quantidade do lote.
+## 9. O que cada um tem que fazer
 
-## Fluxo 3 — promoções (Comercial)
+Regras para trabalhar sozinho sem quebrar o trabalho dos outros:
+- **Dono do contexto = dono do código e do trecho do CML** daquele contexto. Ninguém altera o contexto de outro; pede no grupo.
+- **Quem publica um evento define o evento** (nome e campos) no `dominio-compartilhado` e avisa no grupo antes de mudar.
+- Referência a outro contexto só por identificador (`SkuId`, `LoteId`, `VendaId`). `SkuId` e `LoteId` são do Luís; `VendaId` é do Tomás; `RegraEdrId` é do William.
+- Enquanto o outro não terminou, use uma implementação simples (em memória) da interface dele; a versão real entra depois.
+- Termos: só os da seção 4. Termo novo entra primeiro neste documento.
 
-Uma **promoção** tem um **alvo** (categoria, produto ou lote), um desconto de 1% a 90% e uma **vigência** cujo fim é depois do início. Lotes vencidos, bloqueados ou em recall ficam fora de qualquer promoção, e um lote não pode ter duas promoções de lote ativas. A **origem da promoção** é Manual ou Tarefa recorrente; a de tarefa recorrente vale do gatilho até a véspera da retirada da prateleira. O **status da promoção** só avança: Agendada → Ativa → Encerrada, ou Agendada → Cancelada. O **preço final** acumula os descontos em sequência (lote → produto → categoria): o Leite Integral 1L do lote L2311-045 sai de R$ 5,49 por R$ 3,65.
+### William — Automação (EDR)
+Funcionalidades: Motor EDR / Regras, Gerenciar Tags, Gerenciar Promoções (cota); Motor de Avaliação Automática, Simulador de Regras.
+Contextos: Motor EDR; Comercial; Tags dentro de Catálogo (combinar com Luís o pacote).
+Tem que decidir: **P1c, P2b, P9b**; tipo de Condição (texto livre × campos fixos); lista final de Consequências.
+Depende de: eventos `SellOutRegistrado` (Tomás), `ValidadeProxima`, `EstoqueBaixo`, `StatusDoLoteAlterado` (Luís).
+Entrega aos outros: `Preco` final para o PDV (Tomás); consequência que cria Sugestão de Reposição (Luís).
 
-## Fluxo 4 — do recall ao encerramento (Qualidade)
+### Luís — Catálogo e Estoque
+Funcionalidades: Gerenciar Lotes, Gerenciar Produtos, Controle de Inventário (cota); Painel de Reposição, Recebimento de Carga, Dashboard.
+Contextos: Catálogo (SKU, Categoria), Rastreabilidade (Lote, FEFO, inventário), Reposição.
+Tem que decidir: **P1b, P2a, P3, P4, P5, P8, P9a, P10, P11**; tipos dos subdomínios; destino do contexto Estoque.
+Depende de: `SellOutRegistrado` (Tomás) para dar baixa FEFO e calcular o giro; recall e devolução ao CD (Tomás) para mudar a situação do lote.
+Entrega aos outros: `SkuId`, tags do SKU, `OrdemDeSaida` FEFO e bloqueio de lote para o PDV; eventos `ValidadeProxima`, `EstoqueBaixo`, `StatusDoLoteAlterado`; o CML atualizado e a limpeza dos documentos antigos.
 
-Um **recall** começa com um **comunicado** da Anvisa, do fabricante ou da cooperativa (número único, origem, tipo, motivo e gravidade). O sistema lista os **lotes comprados do produto**, inclusive os esgotados, e o gerente seleciona os afetados. Esses lotes são bloqueados **em cascata**: saem da ordem de saída, das promoções (as de lote são encerradas) e da geração de tarefas.
-
-A **etapa do recall** só avança: Registrado → Bloqueado → Recolhendo → Encerrado. No **recolhimento**, o gerente registra as unidades recolhidas em cada local, nunca mais que o a recolher. O recall só é encerrado com todas as unidades recolhidas e o **destino final** escolhido (Devolução ao fornecedor ou Descarte).
-
-## Fluxo 5 — devoluções (Qualidade)
-
-Uma **devolução** volta para o CD e está sempre ligada a uma compra e a um produto recebido nela. A quantidade não passa do recebido menos o já devolvido, e o **motivo da devolução** é obrigatório (Avariado, Vencido, Recall, Recusado na conferência ou Outro). A **situação da devolução** só avança: Aberta → Enviada ao fornecedor → Concluída. O relatório de devoluções agrupa por motivo e período, com valor pelo custo da compra.
-
-## Fluxo 6 — vendas no caixa (Comercial)
-
-O **caixa** abre uma **venda** e lê o código de barras de cada produto. Para cada **item da venda**, o sistema escolhe o lote pela **ordem de saída (FEFO)** e cobra o **preço final** daquele lote, já com as promoções. Lote vencido, bloqueado, em recall ou esgotado não é vendido; se o estoque disponível não basta, o item é recusado. Se a quantidade sair de dois lotes, o item vira uma linha por lote, cada uma com o seu preço. Antes de fechar, o caixa pode **cancelar item**. Ao **fechar a venda**, ele registra a **forma de pagamento** (dinheiro, cartão de débito, cartão de crédito ou Pix, sem integração real) e acontece a **baixa por venda** nos lotes. A venda fechada fica Concluída e não é cancelada nesta versão. A qualquer momento o caixa pode fazer uma **consulta de preço**.
-
-Depois da venda, o estoque disponível do produto cai; se ficar abaixo do mínimo, ele aparece como **item em falta** para o gerente.
-
-## Notificações
-
-O sistema avisa o gerente por **notificações** (tarefas do dia, itens em falta, compras que chegam hoje, lotes que ficaram perto do vencimento, comunicados de recall). Uma notificação pode ser lida ou arquivada; ela não substitui a tarefa.
+### Tomás — Loja, Recall e Devoluções
+Funcionalidades: Devoluções de Cliente B2C, Gerenciar Recall, Devoluções ao CD (cota); PDV, Autenticação e Perfis, Auditoria do EDR, Relatórios.
+Contextos: Vendas (PDV), Devoluções, Acesso; Recall dentro de Rastreabilidade (combinar com Luís o pacote e quem muda a situação do lote).
+Tem que decidir: **P1a, P2c, P6, P7, P9c**; perfis e login (simples × Spring Security).
+Depende de: `OrdemDeSaida` e situação do lote (Luís); `Preco` final (William); histórico de execuções do EDR (William) para a Auditoria.
+Entrega aos outros: evento `SellOutRegistrado`; eventos de recall e de devolução; `VendaId`.

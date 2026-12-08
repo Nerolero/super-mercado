@@ -60,3 +60,8 @@ Registro das decisões do grupo (plano de trabalho, tarefas 0.1, 0.4 e 1.3). Uma
 | D54 | Persistência: classes JPA separadas + mapeador em `infraestrutura`; o domínio não tem anotações JPA nem construtor vazio. | Decidido | Luís, 08/12/2026 |
 | D55 | Camada de aplicação (aulas 11 e 12): comandos vão controller → `XServicoAplicacao` (`@Transactional`) → serviço de domínio; consultas vão `XServicoAplicacao` → `XRepositorioAplicacao`, devolvendo projeções `XResumo`. | Decidido | Luís, 08/12/2026 |
 | D56 | Padrões de projeto: Luís — Iterator (`OrdemDeSaida`, Gerenciar Lotes) e Template Method (`MovimentacaoDeLote`, Controle de Inventário); William — Strategy, Decorator, Observer. | Decidido | Luís, 08/12/2026 |
+| D69 | Leituras de lotes: `backend/lote/pesquisa` usa a projeção `LoteResumo` (JPQL com `CASE` sobre a data de hoje; a regra da situação é repetida só no lado de leitura); `backend/lote/ordem-de-saida` passa pela `OrdemDeSaida` do domínio (Iterator). | Decidido | Luís, 08/12/2026 |
+| D70 | Situação do lote: quantidade 0 → ESGOTADO (prevalece sobre VENCIDO); validade anterior a hoje → VENCIDO; validade igual a hoje → ATIVO (vence ao fim do dia). O cadastro aceita validade igual a hoje. | Decidido | Luís, 08/12/2026 |
+| D71 | Número do lote é único por SKU: "Já existe um lote com este número para o SKU" (também `UNIQUE(NUMERO, SKU_ID)` no banco). | Decidido | Luís, 08/12/2026 |
+| D72 | Ordem FEFO com a mesma validade: menor número do lote primeiro. | Decidido | Luís, 08/12/2026 |
+| D73 | Numeração das migrações Flyway por integrante (convenção do grupo): Luís usa V100–V199; a migração do Lote é `V100__LOTE.sql`. | Decidido | Luís, 08/12/2026 |

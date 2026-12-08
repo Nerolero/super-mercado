@@ -51,3 +51,10 @@ Registro das decisões do grupo (plano de trabalho, tarefas 0.1, 0.4 e 1.3). Uma
 | D45 | `precoDeVenda` fica no SKU (Catálogo); Comercial lê o preço pelo `SkuId`. Diverge de `docs/dominio.md` §4.1, que põe "Preço de venda" em Comercial. | Decidido | Luís, 08/12/2026 |
 | D46 | Campos dos eventos de Rastreabilidade: `ValidadeProxima` (lote, SKU, validade), `EstoqueBaixo` (SKU, saldo), `StatusDoLoteAlterado` (lote, situação anterior, situação nova, data/hora). `UnidadeDeMedida`: UN, KG, L. | Decidido | Luís, 08/12/2026 |
 | D47 | Arquivos `.feature` sem passos implementados ficam em `src/test/resources/features/` do módulo dono (fora do pacote lido pelo runner Cucumber), para o `mvnw.cmd test` passar. Na sessão de cada funcionalidade, o `.feature` é reescrito e movido para `src/test/resources/br/edu/cesar/supermercado/dominio/<contexto>/`, onde passa a rodar (RED → GREEN). | Decidido | Luís, 08/12/2026 |
+| D48 | Identidade da entidade: o ID é sempre informado no construtor; quem gera o ID é o serviço. | Decidido | Luís, 08/12/2026 |
+| D49 | Tempo: o código recebe um `java.time.Clock` injetado; os testes fixam o relógio em 18/11/2026. | Decidido | Luís, 08/12/2026 |
+| D50 | Testes de rejeição verificam o tipo da exceção e a mensagem exata. | Decidido | Luís, 08/12/2026 |
+| D51 | `obter` do repositório devolve `Optional`; se o agregado não existe, o serviço rejeita com uma mensagem do domínio. | Decidido | Luís, 08/12/2026 |
+| D52 | Não há serviços que só repassam chamadas ao repositório; serviço só para comportamento real do domínio. | Decidido | Luís, 08/12/2026 |
+| D53 | Dublês de teste: Mockito. | Decidido | Luís, 08/12/2026 |
+| D54 | Persistência: classes JPA separadas + mapeador em `infraestrutura`; o domínio não tem anotações JPA nem construtor vazio. | Decidido | Luís, 08/12/2026 |

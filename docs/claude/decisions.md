@@ -22,13 +22,13 @@ Format: `D<n> [OPEN|DONE] topic — answer (source)`. OPEN = ask the user before
 - D15 [DONE] `aplicacao` module = read side (Resumo projections), writes call domain services directly (professor's repo)
 
 ## Open — conflicts between lesson rules and lesson code (ask once, apply everywhere)
-- D16 [OPEN] Entity ID — always given at construction (L3 rule "identity immutable") vs constructor without ID, assigned by persistence (L5 code `id = null`)
-- D17 [OPEN] Time/constants in entities — `LocalDate.now()` + constant inside entity (L5 code) vs date passed by service / injected `Clock`
-- D18 [OPEN] Rejection assertions in BDD — exact message vs only `assertNotNull(excecao)` (L5 code)
-- D19 [OPEN] Missing aggregate on `obter` — `Optional.get()` / `NoSuchElementException` (L5) vs `Optional` return + domain message
-- D20 [OPEN] Thin services that only mirror the repository — allowed (L3 exercise) vs only real domain behavior (L3 rule)
-- D21 [OPEN] Test doubles — hand-written stubs (L4 code) vs Mockito (L4 slide + pom)
-- D22 [OPEN] JPA vs domain purity — separate JPA classes + mapper vs JPA annotations on domain classes with protected empty constructor (conflicts with L5 "avoid empty constructors")
+- D16 [DONE] Entity ID — always given at construction (`notNull(id, ...)`); services generate IDs (Luís, 2026-12-08; decisoes D48)
+- D17 [DONE] Time — inject `java.time.Clock` (services/entities receive it); tests fix it at 2026-11-18 (Luís, 2026-12-08; decisoes D49)
+- D18 [DONE] Rejection assertions — assert exception type + exact message (Luís, 2026-12-08; decisoes D50)
+- D19 [DONE] Missing aggregate — repository `obter` returns `Optional`; service rejects with a domain message (Luís, 2026-12-08; decisoes D51)
+- D20 [DONE] No pass-through services: services only for real domain behavior (Luís, 2026-12-08; decisoes D52)
+- D21 [DONE] Test doubles — Mockito (Luís, 2026-12-08; decisoes D53)
+- D22 [DONE] JPA — separate `<X>Jpa` classes + mapper in `infraestrutura`; domain keeps final fields, no empty constructors (Luís, 2026-12-08; decisoes D54)
 - D23 [DONE] External integrations — only GTIN check digit validated; CCG, NF-e XML, GS1 behind interfaces with simple impl (Luís, 2026-12-08; decisoes D42)
 - D24 [DONE] Lote quantity ownership — Rastreabilidade; Estoque context absorbed, saldo = sum of active lots (Luís, 2026-12-08; decisoes D35)
 - D25 [DONE] Source of truth for the domain — `docs/dominio.md` (NEW model, everything from the CD). Its open items P1–P10 are decisions too: ask before relying on any of them

@@ -41,9 +41,11 @@ Source: professor's slide "Trabalho em grupo". Tick items as they are delivered.
 | Observer | | | |
 | Strategy | | | |
 | Template Method | | | |
-| Decorator / Proxy / Iterator | | | |
+| Iterator | `OrdemDeSaida` (Iterable) + `OrdemDeSaidaIterator` (`dominio-rastreabilidade`, `lote`) | Gerenciar Lotes (Luís) | Hides the FEFO ordering and the internal array of active lots; clients (app service, BDD, later the PDV) only use for-each |
+| Decorator / Proxy | | | |
 
 ## Features
 | Member | Feature | Complexity | Writes data? | CML | .feature | Domain | JPA | Web | Pattern |
 |--------|---------|------------|--------------|-----|----------|--------|-----|-----|---------|
+| Luís | Gerenciar Lotes | Medium | Yes (`POST backend/lote/registrar`) | [x] | [x] `gerenciar_lotes.feature` (13 scenarios) | [x] | [x] `V100__LOTE.sql` | [x] `lotes.html` | Iterator |
 | | | | | | | | | | |

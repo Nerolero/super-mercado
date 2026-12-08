@@ -54,3 +54,15 @@ As demais decisões do Tomás (P1a, P2c, P6, P7, P9c e a confirmação das situa
 
 - Nada foi commitado: o Tomás revisa e faz o commit pelo GitHub Desktop.
 - As implementações em memória (catálogo, lotes, auditoria) saem quando Luís e William entregarem as portas reais.
+
+## Ajustes pedidos pelo Luís (depois de juntar a `main` com "gerenciar lotes")
+
+- `git merge --no-commit origin/main` na branch `teste/funcionalidades-tomas`; conflitos só nos dois registros de decisões
+  (ficaram as duas partes: em `docs/claude/decisions.md` as do Luís são D40–D44 e as do Tomás passaram a D45–D56).
+- `JpaConfiguracao` (Luís) apagada; fica a `InfraestruturaConfiguracao` (`@AutoConfigurationPackage`).
+- Beans do Recall movidos para a `RastreabilidadeConfiguracao`; `RecallControlador` foi para `apresentacao.rastreabilidade.recall`.
+- `Clock` único da `ConfiguracaoGeral` injetado nas configurações de Vendas, Devoluções e Recall e no `LotesEmMemoria`.
+- `modelagem/lotetag.cml` juntou sem conflito (Lote do Luís acima, Recall do Tomás abaixo).
+- D60 comparada com a regra do Luís (D70): iguais para ATIVO/VENCIDO/ESGOTADO; falta combinar qual situação prevalece quando
+  um lote zera por devolução ao CD (DEVOLVIDO × ESGOTADO) ou por destruição no recall (DESCARTADO × ESGOTADO).
+- Decisões novas: `docs/decisoes.md` D74 e `docs/claude/decisions.md` D57.

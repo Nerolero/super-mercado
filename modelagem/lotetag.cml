@@ -193,6 +193,10 @@ BoundedContext RastreabilidadeContext implements Rastreabilidade {
 		// INV-LOTE-3 Validade próxima = faltam 7 dias ou menos para a validade (D36)
 		// INV-LOTE-4 Baixa por perda exige motivo (§4.2 regra 7)
 		// INV-LOTE-5 Quantidade da baixa por perda não passa da quantidade do lote
+		// INV-LOTE-6 No cadastro, a quantidade é maior que zero: "A quantidade do lote deve ser maior que zero"
+		// INV-LOTE-7 No cadastro, a validade não é anterior a hoje: "A validade do lote não pode estar no passado"
+		// INV-LOTE-8 Número do lote é único por SKU: "Já existe um lote com este número para o SKU"
+		// INV-LOTE-9 Situação calculada: quantidade 0 → ESGOTADO; senão validade < hoje → VENCIDO; senão ATIVO (vence ao fim do dia da validade)
 		/* Controle de Inventário (D44): ajuste e baixa por perda são comportamentos do Lote */
 		Entity Lote {
 			aggregateRoot
@@ -201,7 +205,9 @@ BoundedContext RastreabilidadeContext implements Rastreabilidade {
 			- SkuId sku
 			LocalDate validade
 			int quantidade
-			- SituacaoLote situacao
+			/* ATIVO, VENCIDO e ESGOTADO são calculados (INV-LOTE-9); EM_QUARENTENA, DEVOLVIDO e DESCARTADO chegam com Recall e Inventário */
+			def SituacaoLote situacao(LocalDate hoje);
+			def boolean ativo(LocalDate hoje);   /* situacao(hoje) == ATIVO; usado pela OrdemDeSaida */
 			def void darBaixa(int quantidade);
 			def void ajustarQuantidade(int quantidadeContada);
 			def void baixarPorPerda(int quantidade, @MotivoPerda motivo);
@@ -211,10 +217,10 @@ BoundedContext RastreabilidadeContext implements Rastreabilidade {
 			def boolean validadeProxima(LocalDate hoje);
 
 			Repository LoteRepositorio {
+				void salvar(@Lote lote);
 				@Lote obter(@LoteId id);
 				boolean existePorNumero(String numero, @SkuId sku);
 				List<@Lote> pesquisarPorSku(@SkuId sku);
-				List<@Lote> pesquisarAtivos(@SkuId sku);
 			}
 		}
 		ValueObject LoteId { String valor }
@@ -223,10 +229,17 @@ BoundedContext RastreabilidadeContext implements Rastreabilidade {
 		/* D38 */
 		enum MotivoPerda { AVARIA, QUEBRA, FURTO, VENCIMENTO }
 
-		/* Iterator: percorre os lotes ativos do SKU do que vence primeiro ao que vence por último */
+		// Pattern: Iterator — percorre os lotes ATIVOS do SKU do que vence primeiro ao que vence por último
+		// (mesma validade: menor número primeiro), sem expor a coleção (FEFO, INV-LOTE-2)
 		ValueObject OrdemDeSaida {
 			- SkuId sku
-			- List<LoteId> lotes
+			- List<@Lote> lotes
+		}
+
+		/* Gerenciar Lotes: cadastro manual (INV-LOTE-6..8) e ordem de saída FEFO, com o relógio injetado (D49) */
+		Service LoteServico {
+			@LoteId registrar(@SkuId sku, String numero, LocalDate validade, int quantidade);
+			@OrdemDeSaida ordemDeSaida(@SkuId sku);
 		}
 
 		DomainEvent ValidadeProxima {

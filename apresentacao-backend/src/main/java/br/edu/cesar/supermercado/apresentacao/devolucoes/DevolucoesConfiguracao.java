@@ -40,8 +40,8 @@ class DevolucoesConfiguracao {
 	@Bean
 	DevolucoesServicoAplicacao devolucoesServicoAplicacao(DevolucaoDeClienteServico devolucaoDeClienteServico,
 			DevolucaoAoCdServico devolucaoAoCdServico, DevolucoesRepositorioAplicacao repositorio,
-			ConsultaDeLotesParaDevolucao lotes) {
+			ConsultaDeLotesParaDevolucao lotes, Clock relogio) {
 		return new DevolucoesServicoAplicacao(devolucaoDeClienteServico, devolucaoAoCdServico, repositorio, lotes,
-				Clock.systemDefaultZone());
+				relogio);
 	}
 }

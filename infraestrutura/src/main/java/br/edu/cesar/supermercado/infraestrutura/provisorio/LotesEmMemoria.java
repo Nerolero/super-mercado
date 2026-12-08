@@ -1,5 +1,6 @@
 package br.edu.cesar.supermercado.infraestrutura.provisorio;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -56,8 +57,8 @@ class LotesEmMemoria implements ConsultaDeLotesParaVenda, ConsultaDeLotesDoSku, 
 
 	private final Map<String, Lote> lotes = new LinkedHashMap<>();
 
-	LotesEmMemoria(EventoBarramento barramento) {
-		var hoje = LocalDate.now();
+	LotesEmMemoria(EventoBarramento barramento, Clock relogio) {
+		var hoje = LocalDate.now(relogio);
 		incluir(new Lote("L-001", "SKU-001", "A123", hoje.plusDays(20), 40));
 		incluir(new Lote("L-002", "SKU-001", "A124", hoje.plusDays(60), 60));
 		incluir(new Lote("L-003", "SKU-002", "B310", hoje.plusDays(200), 25));

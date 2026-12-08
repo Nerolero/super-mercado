@@ -1,4 +1,4 @@
-package br.edu.cesar.supermercado.apresentacao.recall;
+package br.edu.cesar.supermercado.apresentacao.rastreabilidade.recall;
 
 import java.util.List;
 

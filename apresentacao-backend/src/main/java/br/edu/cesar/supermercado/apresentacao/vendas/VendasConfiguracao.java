@@ -24,7 +24,8 @@ class VendasConfiguracao {
 	}
 
 	@Bean
-	VendaServicoAplicacao vendaServicoAplicacao(VendaServico servico, VendaRepositorioAplicacao repositorio) {
-		return new VendaServicoAplicacao(servico, repositorio, Clock.systemDefaultZone());
+	VendaServicoAplicacao vendaServicoAplicacao(VendaServico servico, VendaRepositorioAplicacao repositorio,
+			Clock relogio) {
+		return new VendaServicoAplicacao(servico, repositorio, relogio);
 	}
 }

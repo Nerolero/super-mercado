@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lotes · Supermercado Cooperado</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body data-pagina="lotes" data-titulo="Lotes" data-caminho="Rastreabilidade › Lotes">
+
+<!-- Protótipo p07: lotes do SKU na ordem FEFO -->
+<section id="lista">
+	<div class="ph"><h2>Lotes</h2><button class="btn p" id="novo">+ Cadastrar lote</button></div>
+	<form class="bar" id="filtro">
+		<input id="sku" placeholder="Id do SKU (ex.: SKU-LEITE)" required>
+		<button class="btn">Pesquisar</button>
+	</form>
+	<div class="tw"><table>
+		<thead><tr><th>Saída</th><th>Lote</th><th>Qtd</th><th>Validade</th><th>Situação</th></tr></thead>
+		<tbody id="lotes"><tr><td colspan="5" class="mu">Informe o SKU para ver os lotes.</td></tr></tbody>
+	</table></div>
+	<p class="mu">Saída FEFO: o lote que vence primeiro sai primeiro. Lotes vencidos ou esgotados ficam fora da ordem de saída.</p>
+</section>
+
+<!-- Protótipo p08: detalhe do lote -->
+<section id="detalhe" hidden>
+	<div class="ph"><h3 id="d-titulo"></h3><button class="btn" id="fechar">Voltar</button></div>
+	<div class="grid">
+		<div class="card"><small>Quantidade</small><b class="n" id="d-quantidade"></b></div>
+		<div class="card"><small>Validade</small><b class="n" id="d-validade"></b></div>
+		<div class="card"><small>Ordem de saída (FEFO)</small><b class="n" id="d-ordem"></b></div>
+		<div class="card"><small>SKU</small><b class="n" id="d-sku"></b></div>
+	</div>
+</section>
+
+<!-- Cadastro manual do lote -->
+<div id="mask" hidden>
+	<form class="card" id="formulario">
+		<h3>Cadastrar lote</h3>
+		<label class="f"><span>Id do SKU</span><input name="sku" required></label>
+		<label class="f"><span>Número do lote</span><input name="numero" required></label>
+		<label class="f"><span>Validade</span><input name="validade" type="date" required></label>
+		<label class="f"><span>Quantidade</span><input name="quantidade" type="number" step="1" required></label>
+		<div class="bar"><button class="btn p">Cadastrar</button><button type="button" class="btn" id="cancelar">Cancelar</button></div>
+	</form>
+</div>
+
+<script src="js/api.js"></script>
+<script src="js/layout.js"></script>
+<script src="js/lotes.js"></script>
+</body>
+</html>

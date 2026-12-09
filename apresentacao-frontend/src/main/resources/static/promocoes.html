@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Promoções · Supermercado Cooperado</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body data-pagina="promocoes" data-titulo="Promoções" data-caminho="Comercial › Promoções">
+
+<!-- Gerenciar Promoções (William): lista, criação, edição, encerramento e preço final (Decorator) -->
+<section id="lista">
+	<div class="ph"><h2>Promoções</h2><button class="btn p" id="nova">+ Nova promoção</button></div>
+	<form class="bar" id="filtro">
+		<select id="f-situacao"><option value="">Situação</option><option value="ATIVA">Ativa</option><option value="ENCERRADA">Encerrada</option></select>
+		<button class="btn">Pesquisar</button>
+	</form>
+	<div class="tw"><table>
+		<thead><tr><th>Nome</th><th>Alvo</th><th>Produto</th><th>Lote</th><th>Desconto</th><th>Vigência</th><th>Situação</th></tr></thead>
+		<tbody id="promocoes"></tbody>
+	</table></div>
+	<p class="mu" id="teto"></p>
+
+	<form class="card" id="simulador">
+		<h3>Preço final no PDV</h3>
+		<p class="mu">Preço de venda, depois a promoção do produto, depois a do lote (descontos em camadas).</p>
+		<div class="bar">
+			<select name="sku" required><option value="">Produto</option></select>
+			<select name="lote"><option value="">Lote (opcional)</option></select>
+			<input name="dia" type="date">
+			<button class="btn">Calcular</button>
+		</div>
+		<p id="preco-final"></p>
+	</form>
+</section>
+
+<section id="edicao" hidden>
+	<form class="card" id="formulario">
+		<h3 id="f-titulo"></h3>
+		<label class="f"><span>Nome</span><input name="nome" maxlength="80" placeholder="Ex.: Semana do Leite" required></label>
+		<label class="f"><span>Alvo</span><select name="alvo" required><option value="SKU">Produto inteiro</option><option value="LOTE">Um lote</option></select></label>
+		<label class="f"><span>Produto</span><select name="sku" required><option value="">— escolher —</option></select></label>
+		<label class="f" id="campo-lote" hidden><span>Lote</span><select name="lote"><option value="">— escolher —</option></select></label>
+		<label class="f"><span id="rotulo-desconto">Desconto (%)</span><input name="percentual" type="number" step="0.01" min="0" placeholder="Ex.: 10" required></label>
+		<label class="f"><span>Início</span><input name="inicio" type="date" required></label>
+		<label class="f"><span>Fim</span><input name="fim" type="date" required></label>
+		<div class="bar">
+			<button class="btn p" id="salvar">Salvar</button>
+			<button type="button" class="btn d" id="encerrar" hidden>Encerrar</button>
+			<button type="button" class="btn" id="cancelar">Cancelar</button>
+		</div>
+	</form>
+</section>
+
+<script src="js/api.js"></script>
+<script src="js/formato.js"></script>
+<script src="js/layout.js"></script>
+<script src="js/promocoes.js"></script>
+</body>
+</html>

@@ -9,8 +9,8 @@ Esta página descreve o que **está implementado** (mesma tabela do `README.md`)
 | Iterator | Implementado | Luís | Gerenciar Lotes (e PDV, Recall pelos adaptadores) |
 | Template Method | Implementado | Luís | Controle de Inventário (e reações a Vendas, Recall e Devoluções) |
 | Observer | Implementado | Tomás publica, Luís observa | PDV, Recall, Devoluções → Gerenciar Lotes |
-| Strategy | A fazer | William | Motor EDR |
-| Decorator | A fazer | William | Gerenciar Promoções, PDV |
+| Strategy | Implementado | William | Motor EDR / Regras (testar regra e disparo a cada venda) |
+| Decorator | Implementado | William | Gerenciar Promoções → preço final do PDV |
 
 ## Iterator — ordem de saída FEFO (Luís)
 
@@ -74,12 +74,40 @@ public final void aplicar(Lote lote) {      // Template Method
   (`@Transactional` do Spring em `VendaServicoAplicacao`, `RecallServicoAplicacao` e `DevolucoesServicoAplicacao`).
   A venda e a baixa no lote são gravadas juntas ou nenhuma das duas (D83).
 
-## Strategy — consequência da regra EDR (William, a fazer)
+## Strategy — consequência da regra EDR (William)
 
-_Previsto: `Consequencia` (interface), uma implementação por tipo de ação do Motor EDR._
+- **Onde:** `dominio-motor-edr`, pacote `regra`.
+  - Estratégia: `Consequencia` (`getTipo`, `descrever(regra, fato)`, `executar(regra, fato, agora)`).
+  - Estratégias concretas: `NotificarGerente`, `SugerirPromocao`, `CriarSugestaoDeReposicao` (base comum
+    `ConsequenciaComNotificacao`, que grava a `Notificacao` ao gerente).
+  - Contexto: `RegraEdrServico`, que recebe a lista de estratégias e escolhe pelo `TipoConsequencia` guardado na
+    `RegraEdr`. As estratégias são montadas na `MotorEdrConfiguracao`.
+- **Uso fora dos testes:**
+  - `POST backend/regra-edr/{id}/testar` → `RegraEdrServico.testar`: avalia gatilho e condições e chama
+    `descrever` da estratégia, sem executar nem gravar.
+  - A cada venda, `RegraEdrServicoAplicacao` observa `SellOutRegistrado` (Observer) e chama
+    `RegraEdrServico.avaliar`, que executa a estratégia das regras ativas atendidas e grava a `ExecucaoDeRegra`
+    (lida pela Auditoria do EDR).
+- **Problema que resolve:** cada consequência faz uma ação diferente. O Motor só sabe avaliar gatilho e condições
+  e chamar a estratégia, sem `if`/`switch` por tipo de ação; uma consequência nova é uma classe nova e uma linha
+  na configuração.
+- **BDD:** `gerenciar_regras.feature`, esquema "O Motor executa a consequência de cada regra (Strategy)".
 
-## Decorator — preço final (William, a fazer)
+## Decorator — preço final (William)
 
-_Previsto: `Preco` (interface), `PrecoBase`, `PrecoComPromocao` (envolve outro `Preco`). Vai substituir o
-`PrecoFinalProvisorio` (infraestrutura), que hoje implementa a porta `ConsultaDePrecoFinal` do PDV com o preço de
-venda do SKU._
+- **Onde:** `dominio-comercial`, pacote `preco`.
+  - Componente: `Preco` (`getValor`, `getDescricao`).
+  - Componente concreto: `PrecoBase`, com o preço de venda do SKU, lido do Catálogo pela porta
+    `ConsultaDePrecoDeVenda`.
+  - Decorador: `PrecoComPromocao`, que embrulha outro `Preco` e aplica o percentual da promoção, arredondando
+    para centavos.
+  - Montagem: `PrecoServico.precoFinal(sku, lote, dia)` faz base → promoção vigente do SKU → promoção vigente
+    do lote (D91).
+- **Uso fora dos testes:**
+  - `PrecoFinalAdaptador` (aplicação) implementa a porta `ConsultaDePrecoFinal` do PDV (Tomás), no lugar do
+    `PrecoFinalProvisorio`, que foi apagado (D95).
+  - A tela de Promoções mostra o preço final e como ele foi formado (`GET backend/promocao/preco-final`).
+- **Problema que resolve:** os descontos se acumulam em camadas sem uma classe para cada combinação. Cada camada
+  só conhece o preço que embrulha, e o PDV recebe um único `Preco`.
+- **BDD:** `gerenciar_promocoes.feature`, esquema "Preço final com os descontos em camadas"
+  (ex.: 5,49 − 5% − 30% = 3,65).

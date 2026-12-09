@@ -14,7 +14,7 @@ The professor's style (from his lessons) is the spec. When in doubt, follow the 
 | When you are... | Read first |
 |---|---|
 | Starting any task | `docs/claude/decisions.md` (answered + open decisions) |
-| Needing domain terms, contexts, features, who owns what | `docs/dominio.md` (§8 = distribution). The user is Pessoa 2 → `docs/claude/projeto.md` |
+| Needing domain terms, contexts, features, who owns what | `docs/dominio.md` (§8 = distribution). Ask which person the user is if CLAUDE.local.md doesn't say; see docs/dominio.md §8 |
 | Planning modules/packages/layers | `docs/claude/architecture.md` |
 | Writing CML, entities, VOs, aggregates | `docs/claude/lessons/L3-ddd-tactical.md` |
 | Writing tests (JUnit, Cucumber, mocks) | `docs/claude/lessons/L4-tdd-bdd.md` |

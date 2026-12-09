@@ -127,7 +127,7 @@ Usar exatamente estes termos em telas, cenários BDD, CML e código. A coluna "N
 | Requisição de Loja | `RequisicaoDeLoja` | Reposição | Pedido formal de abastecimento ao CD, criado pelo gerente a partir das sugestões | compra, pedido |
 | Promoção | `Promocao` | Comercial | Desconto percentual sobre um SKU ou um lote, com vigência, que pode ser encerrado | oferta |
 | Alvo da promoção | `AlvoPromocao` (SKU, LOTE) | Comercial | Sobre o que o desconto incide | — |
-| Teto de desconto | `TetoDeDesconto` | Comercial | Percentual máximo permitido pela cooperativa **[a confirmar: William — valor]** | limite |
+| Teto de desconto | `TetoDeDesconto` | Comercial | Percentual máximo permitido pela cooperativa: **50%** (D89) | limite |
 | Preço de venda | `precoDeVenda` (`BigDecimal`) | Comercial | Preço normal do SKU | — |
 | Preço final | `Preco` (interface) | Comercial | Preço de venda após as promoções aplicáveis | preço promocional |
 | Venda | `Venda` | Vendas | O que o cliente leva no caixa; tem itens, total e forma de pagamento | compra |
@@ -147,7 +147,7 @@ Usar exatamente estes termos em telas, cenários BDD, CML e código. A coluna "N
 | Regra EDR | `RegraEdr` | Motor EDR | Gatilho + Condição + Consequência, criada pelo gerente; pode ser ativada, editada e desativada | regra de automação, tarefa |
 | Gatilho | `Gatilho` | Motor EDR | Tipo de evento que inicia a avaliação (ex.: `SellOutRegistrado`, `ValidadeProxima`, `EstoqueBaixo`) | trigger |
 | Condição | `Condicao` | Motor EDR | Expressão sobre o evento e o SKU (ex.: tag = `PERECIVEL` e dias para vencer < 7) | — |
-| Consequência | `Consequencia` | Motor EDR | Ação disparada quando a condição é verdadeira: `NotificarGerente`, `SugerirPromocao`, `CriarSugestaoDeReposicao`, `BloquearLote` **[a confirmar: William — lista]** | ação |
+| Consequência | `Consequencia` | Motor EDR | Ação disparada quando a condição é verdadeira: `NotificarGerente`, `SugerirPromocao`, `CriarSugestaoDeReposicao` (D93) | ação |
 | Execução de regra | `ExecucaoDeRegra` | Motor EDR | Registro de que uma regra foi avaliada e disparou: data/hora, evento, consequência | log, alerta |
 | Notificação | `Notificacao` | Motor EDR | Aviso na tela do gerente gerado por uma consequência | alerta |
 | Simulação | `Simulacao` | Motor EDR | Avaliação de uma regra contra o histórico do mês anterior, sem executar consequências | — |

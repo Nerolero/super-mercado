@@ -92,17 +92,4 @@ class VendaTest {
 				LEITE_045, "Leite Integral 1L", 1, BigDecimal.ZERO));
 		assertEquals("O preço final deve ser maior que zero", excecao.getMessage());
 	}
-
-	@Test
-	void gtinComLetrasERecusado() {
-		var excecao = assertThrows(IllegalArgumentException.class, () -> new Gtin("78910001A0103"));
-		assertEquals("GTIN inválido", excecao.getMessage());
-	}
-
-	@Test
-	void gtinAceitaOsTamanhosDoPadrao() {
-		assertEquals("12345670", new Gtin("12345670").getValor());
-		assertEquals("7891000100103", new Gtin(" 7891000100103 ").getValor());
-		assertEquals("17891000100100", new Gtin("17891000100100").getValor());
-	}
 }

@@ -1,4 +1,4 @@
-package br.edu.cesar.supermercado.dominio.catalogo.sku;
+package br.edu.cesar.supermercado.dominio.compartilhado;
 
 import static org.apache.commons.lang3.Validate.isTrue;
 import static org.apache.commons.lang3.Validate.notNull;

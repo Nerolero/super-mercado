@@ -18,6 +18,7 @@ import br.edu.cesar.supermercado.dominio.compartilhado.LoteId;
 import br.edu.cesar.supermercado.dominio.compartilhado.SkuId;
 import br.edu.cesar.supermercado.dominio.rastreabilidade.lote.Lote;
 import br.edu.cesar.supermercado.dominio.rastreabilidade.lote.LoteRepositorio;
+import br.edu.cesar.supermercado.dominio.rastreabilidade.lote.SituacaoLote;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
@@ -38,6 +39,8 @@ class LoteJpa {
 	String sku;
 	LocalDate validade;
 	int quantidade;
+	// D60: EM_QUARENTENA, DEVOLVIDO ou DESCARTADO; nula = situação calculada (INV-LOTE-9)
+	String situacao;
 	// INV-LOTE-12: movimentações de inventário, na ordem em que foram aplicadas
 	@ElementCollection
 	@CollectionTable(name = "MOVIMENTACAO_LOTE", joinColumns = @JoinColumn(name = "LOTE_ID"))
@@ -45,7 +48,7 @@ class LoteJpa {
 	List<MovimentacaoDeLoteJpa> movimentacoes = new ArrayList<>();
 }
 
-/** Movimentação (VO) do lote: AJUSTE ou BAIXA; motivo só na baixa. */
+/** Movimentação (VO) do lote: AJUSTE, BAIXA, VENDA, DEVOLUCAO_AO_CD, RETORNO_DE_CLIENTE ou DESCARTE; motivo só na BAIXA. */
 @Embeddable
 class MovimentacaoDeLoteJpa {
 	String tipo;
@@ -58,10 +61,13 @@ interface LoteJpaRepository extends JpaRepository<LoteJpa, String> {
 
 	List<LoteJpa> findBySku(String sku);
 
-	// Mesma regra de Lote.situacao (INV-LOTE-9), repetida aqui só para a leitura (D40)
+	List<LoteJpa> findBySituacao(String situacao);
+
+	// Mesma regra de Lote.situacao (situação registrada, senão INV-LOTE-9), repetida aqui só para a leitura (D40)
 	@Query("""
 			SELECT l.id AS id, l.numero AS numero, l.sku AS sku, l.validade AS validade, l.quantidade AS quantidade,
-			       CASE WHEN l.quantidade = 0 THEN 'ESGOTADO'
+			       CASE WHEN l.situacao IS NOT NULL THEN l.situacao
+			            WHEN l.quantidade = 0 THEN 'ESGOTADO'
 			            WHEN l.validade < :hoje THEN 'VENCIDO'
 			            ELSE 'ATIVO' END AS situacao
 			  FROM LoteJpa l
@@ -106,6 +112,13 @@ class LoteRepositorioImpl implements LoteRepositorio, LoteRepositorioAplicacao {
 	@Transactional(readOnly = true)
 	public List<Lote> pesquisarPorSku(SkuId sku) {
 		return repositorio.findBySku(sku.getValor()).stream().map(jpa -> mapeador.map(jpa, Lote.class)).toList();
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public List<Lote> pesquisarEmQuarentena() {
+		return repositorio.findBySituacao(SituacaoLote.EM_QUARENTENA.name()).stream()
+				.map(jpa -> mapeador.map(jpa, Lote.class)).toList();
 	}
 
 	@Override

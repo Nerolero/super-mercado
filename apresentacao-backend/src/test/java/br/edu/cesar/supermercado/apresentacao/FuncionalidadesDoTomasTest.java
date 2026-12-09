@@ -24,9 +24,9 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 /**
- * Integração das funcionalidades do Tomás de ponta a ponta (REST → aplicação → domínio → JPA/H2 → eventos), usando
- * os lotes e SKUs de exemplo da infraestrutura provisória. Cada teste usa um SKU diferente para não depender da
- * ordem de execução.
+ * Integração das funcionalidades do Tomás de ponta a ponta (REST → aplicação → domínio → JPA/H2 → eventos), com SKUs
+ * e lotes reais do Catálogo e da Rastreabilidade (D81). Cada teste usa um SKU diferente para não depender da ordem
+ * de execução.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -49,6 +49,18 @@ class FuncionalidadesDoTomasTest {
 
 	private JsonNode lerJson(ResultActions resultado) throws Exception {
 		return json.readTree(resultado.andReturn().getResponse().getContentAsString());
+	}
+
+	private void cadastrarSku(String gtin, String descricao, String precoDeVenda) throws Exception {
+		executar("/backend/sku/cadastrar", Map.of("gtin", gtin, "descricao", descricao, "ncm", "04011010",
+				"unidadeDeMedida", "UN", "categoria", "LATICINIOS", "tags", List.of(), "precoDeVenda", precoDeVenda))
+				.andExpect(status().isOk());
+	}
+
+	private String registrarLote(String sku, String numero, int diasParaVencer, int quantidade) throws Exception {
+		return executar("/backend/lote/registrar", Map.of("sku", sku, "numero", numero, "validade",
+				LocalDate.now().plusDays(diasParaVencer).toString(), "quantidade", quantidade))
+				.andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
 	}
 
 	@Test
@@ -77,12 +89,16 @@ class FuncionalidadesDoTomasTest {
 
 	@Test
 	void vendaNoPdvEDevolucaoDeCliente() throws Exception {
+		cadastrarSku("7890000000017", "Leite integral 1L", "5.49");
+		var a123 = registrarLote("7890000000017", "A123", 20, 40);
+		registrarLote("7890000000017", "A124", 60, 60);
+
 		var venda = lerJson(executar("/backend/venda/abertura", Map.of("operador", "U-0001"))
 				.andExpect(status().isOk()).andExpect(jsonPath("$.situacao").value("ABERTA"))).get("id").asText();
 
-		// Leite (SKU-001): o lote que vence primeiro (L-001) sai antes (FEFO)
-		executar("/backend/venda/" + venda + "/item", Map.of("gtin", "7890000000011", "quantidade", 3))
-				.andExpect(status().isOk()).andExpect(jsonPath("$.itens[0].lote").value("L-001"))
+		// Leite: o lote que vence primeiro (A123) sai antes (FEFO)
+		executar("/backend/venda/" + venda + "/item", Map.of("gtin", "7890000000017", "quantidade", 3))
+				.andExpect(status().isOk()).andExpect(jsonPath("$.itens[0].lote").value(a123))
 				.andExpect(jsonPath("$.total").value(16.47));
 
 		executar("/backend/venda/" + venda + "/fechamento", Map.of()).andExpect(status().isBadRequest())
@@ -93,11 +109,11 @@ class FuncionalidadesDoTomasTest {
 				.andExpect(jsonPath("$.cupomEmitidoEm").isNotEmpty());
 
 		var devolucao = lerJson(executar("/backend/devolucao-de-cliente/criacao",
-				Map.of("venda", venda, "lote", "L-001", "quantidade", 1, "motivo", "ARREPENDIMENTO"))
+				Map.of("venda", venda, "lote", a123, "quantidade", 1, "motivo", "ARREPENDIMENTO"))
 				.andExpect(status().isOk())).get("id").asText();
 
 		executar("/backend/devolucao-de-cliente/criacao",
-				Map.of("venda", venda, "lote", "L-001", "quantidade", 3, "motivo", "DEFEITO"))
+				Map.of("venda", venda, "lote", a123, "quantidade", 3, "motivo", "DEFEITO"))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.mensagem").value("A quantidade passa do vendido menos o já devolvido (2)"));
 
@@ -115,23 +131,26 @@ class FuncionalidadesDoTomasTest {
 
 	@Test
 	void recallBloqueiaOLoteNoPdvEVaiParaODevolucaoAoCd() throws Exception {
-		mvc.perform(get("/backend/recall/lotes-do-sku").param("sku", "SKU-003")).andExpect(status().isOk())
-				.andExpect(jsonPath("$[0].lote").value("L-004")).andExpect(jsonPath("$[0].quantidade").value(30));
+		cadastrarSku("7890000000031", "Feijão carioca 1kg", "8.99");
+		var c045 = registrarLote("7890000000031", "C045", 150, 30);
+
+		mvc.perform(get("/backend/recall/lotes-do-sku").param("sku", "7890000000031")).andExpect(status().isOk())
+				.andExpect(jsonPath("$[0].lote").value(c045)).andExpect(jsonPath("$[0].quantidade").value(30));
 
 		executar("/backend/recall/criacao", Map.of("numero", "RC-TESTE-1", "origem", "ANVISA", "sku",
-				"SKU-003", "motivo", "Contaminação", "lotes", List.of("L-004"))).andExpect(status().isOk());
+				"7890000000031", "motivo", "Contaminação", "lotes", List.of(c045))).andExpect(status().isOk());
 
 		// O lote em quarentena não é vendido
 		var venda = lerJson(executar("/backend/venda/abertura", Map.of("operador", "U-0001"))).get("id")
 				.asText();
-		executar("/backend/venda/" + venda + "/item", Map.of("gtin", "7890000000035", "quantidade", 1))
+		executar("/backend/venda/" + venda + "/item", Map.of("gtin", "7890000000031", "quantidade", 1))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.mensagem").value("Feijão carioca 1kg: nenhum lote disponível para venda"));
 
 		executar("/backend/recall/RC-TESTE-1/encerramento", Map.of()).andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.mensagem")
 						.value("Para encerrar, recolha todas as unidades e escolha o destino final"));
-		executar("/backend/recall/RC-TESTE-1/recolhimento", Map.of("lote", "L-004", "quantidade", 30))
+		executar("/backend/recall/RC-TESTE-1/recolhimento", Map.of("lote", c045, "quantidade", 30))
 				.andExpect(status().isOk());
 		executar("/backend/recall/RC-TESTE-1/destino", Map.of("destino", "DEVOLUCAO_AO_CD"))
 				.andExpect(status().isOk());
@@ -140,9 +159,9 @@ class FuncionalidadesDoTomasTest {
 				.andExpect(jsonPath("$[?(@.id == 'RC-TESTE-1')].etapa", hasItem("ENCERRADO")));
 
 		mvc.perform(get("/backend/devolucao-ao-cd/lotes-em-quarentena")).andExpect(status().isOk())
-				.andExpect(jsonPath("$[*].lote", hasItem("L-004")));
+				.andExpect(jsonPath("$[*].lote", hasItem(c045)));
 		var devolucao = lerJson(executar("/backend/devolucao-ao-cd/criacao", Map.of("motivo",
-				"Recall RC-TESTE-1", "itens", List.of(Map.of("lote", "L-004", "quantidade", 30))))
+				"Recall RC-TESTE-1", "itens", List.of(Map.of("lote", c045, "quantidade", 30))))
 				.andExpect(status().isOk())).get("id").asText();
 		mvc.perform(post("/backend/devolucao-ao-cd/" + devolucao + "/conclusao")).andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.mensagem").value("Envie a devolução ao CD antes de concluir"));
@@ -154,7 +173,7 @@ class FuncionalidadesDoTomasTest {
 
 		// Depois de enviado ao CD, o lote sai da quarentena da loja
 		mvc.perform(get("/backend/devolucao-ao-cd/lotes-em-quarentena")).andExpect(status().isOk())
-				.andExpect(jsonPath("$[?(@.lote == 'L-004')]").isEmpty());
+				.andExpect(jsonPath("$[?(@.lote == '" + c045 + "')]").isEmpty());
 	}
 
 	@Test

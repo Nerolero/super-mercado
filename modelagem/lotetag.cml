@@ -209,7 +209,12 @@ BoundedContext RastreabilidadeContext implements Rastreabilidade {
 		// INV-LOTE-9 Situação calculada: quantidade 0 → ESGOTADO; senão validade < hoje → VENCIDO; senão ATIVO (vence ao fim do dia da validade)
 		// INV-LOTE-10 Quantidade da baixa por perda é maior que zero: "A quantidade da baixa deve ser maior que zero"
 		// INV-LOTE-11 Quantidade contada no ajuste não é negativa: "A quantidade contada não pode ser negativa"
-		// INV-LOTE-12 Toda movimentação (ajuste ou baixa) fica registrada no lote, na ordem em que foi aplicada
+		// INV-LOTE-12 Toda movimentação (ajuste, baixa por perda, venda, devolução ao CD, retorno de cliente, descarte) fica registrada no lote, na ordem em que foi aplicada
+		// INV-LOTE-13 A venda (SellOutRegistrado) dá baixa no lote vendido; mesmas regras de quantidade da baixa (INV-LOTE-5 e 10)
+		// INV-LOTE-14 Recall registrado põe o lote EM_QUARENTENA (fora da venda): "O lote já está em quarentena"; só sai da quarentena o lote em quarentena: "O lote não está em quarentena"
+		// INV-LOTE-15 Recall encerrado com DESTRUICAO descarta o lote em quarentena (quantidade 0, DESCARTADO): "Só lote em quarentena é descartado"; com DEVOLUCAO_AO_CD o lote continua em quarentena (D60)
+		// INV-LOTE-16 Devolução ao CD enviada tira as unidades do lote; ao chegar a zero o lote fica DEVOLVIDO (D60)
+		// INV-LOTE-17 Devolução de cliente com destinação RETORNAR_AO_ESTOQUE devolve as unidades ao lote; AVARIA não muda o lote (D60)
 		// Lote inexistente: "Lote não encontrado"
 		/* Controle de Inventário (D44): ajuste e baixa por perda são comportamentos do Lote */
 		Entity Lote {
@@ -220,15 +225,19 @@ BoundedContext RastreabilidadeContext implements Rastreabilidade {
 			LocalDate validade
 			int quantidade
 			- List<@MovimentacaoDeLote> movimentacoes   /* INV-LOTE-12 */
-			/* ATIVO, VENCIDO e ESGOTADO são calculados (INV-LOTE-9); EM_QUARENTENA, DEVOLVIDO e DESCARTADO chegam com Recall e Inventário */
+			/* EM_QUARENTENA, DEVOLVIDO ou DESCARTADO, vindas de Recall e Devoluções (D60); nula = calculada (INV-LOTE-9) */
+			- SituacaoLote situacaoRegistrada
+			/* situação registrada, senão ATIVO, VENCIDO ou ESGOTADO calculados (INV-LOTE-9) */
 			def SituacaoLote situacao(LocalDate hoje);
-			def boolean ativo(LocalDate hoje);   /* situacao(hoje) == ATIVO; usado pela OrdemDeSaida */
-			def void darBaixa(int quantidade);
+			def boolean disponivelParaVenda(LocalDate hoje);   /* situacao(hoje) == ATIVO; usado pela OrdemDeSaida (INV-LOTE-2) */
+			def void darBaixa(int quantidade);   /* delega a BaixaPorVenda.aplicar (INV-LOTE-13) */
 			def void ajustarQuantidade(int quantidadeContada);   /* delega a AjusteDeInventario.aplicar */
 			def void baixarPorPerda(int quantidade, @MotivoPerda motivo);   /* delega a BaixaPorPerda.aplicar */
-			def void colocarEmQuarentena();
-			def void retirarDaQuarentena();
-			def boolean disponivelParaVenda(LocalDate hoje);
+			def void colocarEmQuarentena();   /* INV-LOTE-14 */
+			def void retirarDaQuarentena();   /* INV-LOTE-14 */
+			def void descartar();   /* delega a Descarte.aplicar (INV-LOTE-15) */
+			def void devolverAoCd(int quantidade);   /* delega a BaixaPorDevolucaoAoCd.aplicar (INV-LOTE-16) */
+			def void retornarAoEstoque(int quantidade);   /* delega a RetornoDeCliente.aplicar (INV-LOTE-17) */
 			def boolean validadeProxima(LocalDate hoje);
 
 			Repository LoteRepositorio {
@@ -236,10 +245,11 @@ BoundedContext RastreabilidadeContext implements Rastreabilidade {
 				@Lote obter(@LoteId id);
 				boolean existePorNumero(String numero, @SkuId sku);
 				List<@Lote> pesquisarPorSku(@SkuId sku);
+				List<@Lote> pesquisarEmQuarentena();
 			}
 		}
 		ValueObject LoteId { String valor }
-		/* D37 (provisória, falta Tomás confirmar) */
+		/* D37, confirmada por D60 */
 		enum SituacaoLote { ATIVO, EM_QUARENTENA, ESGOTADO, VENCIDO, DEVOLVIDO, DESCARTADO }
 		/* D38 */
 		enum MotivoPerda { AVARIA, QUEBRA, FURTO, VENCIMENTO }
@@ -252,10 +262,11 @@ BoundedContext RastreabilidadeContext implements Rastreabilidade {
 		}
 
 		// Pattern: Template Method — aplicar(lote) é final: valida, muda a quantidade e se registra no lote;
-		// AjusteDeInventario e BaixaPorPerda só definem validar e novaQuantidade (Controle de Inventário)
+		// as subclasses só definem validar e novaQuantidade (Controle de Inventário e reações a Vendas, Recall e Devoluções)
 		abstract ValueObject MovimentacaoDeLote {
 			int quantidade
 			def void aplicar(@Lote lote);   /* final */
+			def void validarSaida(@Lote lote);   /* passo comum às saídas: INV-LOTE-5 e 10 */
 		}
 		/* INV-LOTE-11; nova quantidade = quantidade contada */
 		ValueObject AjusteDeInventario extends @MovimentacaoDeLote {
@@ -263,6 +274,18 @@ BoundedContext RastreabilidadeContext implements Rastreabilidade {
 		/* INV-LOTE-4, 5, 10; nova quantidade = quantidade do lote - quantidade da baixa */
 		ValueObject BaixaPorPerda extends @MovimentacaoDeLote {
 			- MotivoPerda motivo
+		}
+		/* INV-LOTE-13; nova quantidade = quantidade do lote - quantidade vendida */
+		ValueObject BaixaPorVenda extends @MovimentacaoDeLote {
+		}
+		/* INV-LOTE-16; nova quantidade = quantidade do lote - quantidade enviada ao CD */
+		ValueObject BaixaPorDevolucaoAoCd extends @MovimentacaoDeLote {
+		}
+		/* INV-LOTE-17; nova quantidade = quantidade do lote + quantidade devolvida pelo cliente */
+		ValueObject RetornoDeCliente extends @MovimentacaoDeLote {
+		}
+		/* INV-LOTE-15; nova quantidade = 0 */
+		ValueObject Descarte extends @MovimentacaoDeLote {
 		}
 
 		/* Gerenciar Lotes: cadastro manual (INV-LOTE-6..8) e ordem de saída FEFO, com o relógio injetado (D49).
@@ -272,6 +295,13 @@ BoundedContext RastreabilidadeContext implements Rastreabilidade {
 			@OrdemDeSaida ordemDeSaida(@SkuId sku);
 			void ajustarQuantidade(@LoteId lote, int quantidadeContada);
 			void baixarPorPerda(@LoteId lote, int quantidade, @MotivoPerda motivo);
+			/* Reações a Vendas, Recall e Devoluções (D60), chamadas pelos observadores do LoteServicoAplicacao (Observer, D83) */
+			void darBaixa(@LoteId lote, int quantidade);
+			void colocarEmQuarentena(@LoteId lote);
+			void retirarDaQuarentena(@LoteId lote);
+			void descartar(@LoteId lote);
+			void devolverAoCd(@LoteId lote, int quantidade);
+			void retornarAoEstoque(@LoteId lote, int quantidade);
 		}
 
 		DomainEvent ValidadeProxima {

@@ -8,11 +8,13 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import org.springframework.transaction.annotation.Transactional;
+
 import br.edu.cesar.supermercado.aplicacao.Identificadores;
+import br.edu.cesar.supermercado.dominio.compartilhado.Gtin;
 import br.edu.cesar.supermercado.dominio.compartilhado.UsuarioId;
 import br.edu.cesar.supermercado.dominio.compartilhado.VendaId;
 import br.edu.cesar.supermercado.dominio.vendas.venda.FormaPagamento;
-import br.edu.cesar.supermercado.dominio.vendas.venda.Gtin;
 import br.edu.cesar.supermercado.dominio.vendas.venda.VendaServico;
 
 /** PDV Frente de Caixa: comandos vão para o VendaServico (domínio); consultas devolvem VendaResumo. */
@@ -30,25 +32,30 @@ public class VendaServicoAplicacao {
 		this.relogio = relogio;
 	}
 
+	@Transactional
 	public String abrir(String operador) {
 		var id = Identificadores.novo("V");
 		servico.abrir(new VendaId(id), new UsuarioId(operador), agora());
 		return id;
 	}
 
+	@Transactional
 	public void adicionarItem(String venda, String gtin, int quantidade) {
 		servico.adicionarItem(new VendaId(venda), new Gtin(gtin), quantidade, agora());
 	}
 
+	@Transactional
 	public void cancelarItem(String venda, int indice) {
 		servico.cancelarItem(new VendaId(venda), indice);
 	}
 
+	@Transactional
 	public void fechar(String venda, String formaPagamento) {
 		notNull(formaPagamento, "Escolha a forma de pagamento para fechar a venda");
 		servico.fechar(new VendaId(venda), FormaPagamento.valueOf(formaPagamento), agora());
 	}
 
+	@Transactional
 	public void cancelar(String venda) {
 		servico.cancelar(new VendaId(venda));
 	}

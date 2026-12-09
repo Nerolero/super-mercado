@@ -14,12 +14,7 @@ public final class BaixaPorPerda extends MovimentacaoDeLote {
 	@Override
 	protected void validar(Lote lote) {
 		notNull(motivo, "O motivo da baixa por perda é obrigatório");
-		if (getQuantidade() <= 0) {
-			throw new IllegalArgumentException("A quantidade da baixa deve ser maior que zero");
-		}
-		if (getQuantidade() > lote.getQuantidade()) {
-			throw new IllegalStateException("A quantidade da baixa não pode ser maior que a quantidade do lote");
-		}
+		validarSaida(lote);
 	}
 
 	@Override

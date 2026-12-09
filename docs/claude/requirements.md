@@ -18,7 +18,7 @@ Source: professor's slide "Trabalho em grupo". Tick items as they are delivered.
 | # | Artifact | Location | Who makes it | Done |
 |---|----------|----------|--------------|------|
 | A1 | Domain description using the ubiquitous language | `docs/dominio.md` | Claude drafts, group reviews | [ ] |
-| A2 | User story map | `docs/mapa-historias.md` (+ image if drawn elsewhere) | Group (Claude can draft text version) | [ ] |
+| A2 | User story map | `docs/mapa-historias.pdf` (official map; old `mapa-historias.html` deleted) | Group | [x] |
 | A3 | High-fidelity prototypes | `docs/prototipos/` (Figma export/link) | Group (outside Claude) | [ ] |
 | A4 | Subdomain model(s) in Context Mapper | `model/*.cml` | Claude | [ ] |
 | A5 | BDD test scenarios | `**/src/test/resources/**/*.feature` | Claude, examples from group | [ ] |
@@ -38,16 +38,17 @@ Source: professor's slide "Trabalho em grupo". Tick items as they are delivered.
 ## Design patterns used
 | Pattern | Class(es) | Feature | Why it fits |
 |---------|-----------|---------|-------------|
-| Observer | | | |
-| Strategy | | | |
-| Template Method | `MovimentacaoDeLote` (abstract, `final aplicar(Lote)`) + `AjusteDeInventario`, `BaixaPorPerda` (`dominio-rastreabilidade`, `lote`) | Controle de Inventário (Luís) | Every inventory movement follows the same fixed skeleton (validate → change quantity → record itself in the lot); subclasses only supply `validar` and `novaQuantidade`, so no movement can skip validation or the record |
-| Iterator | `OrdemDeSaida` (Iterable) + `OrdemDeSaidaIterator` (`dominio-rastreabilidade`, `lote`) | Gerenciar Lotes (Luís) | Hides the FEFO ordering and the internal array of active lots; clients (app service, BDD, later the PDV) only use for-each |
-| Decorator / Proxy | | | |
+| Observer | `EventoBarramento`, `EventoObservador` (`dominio-compartilhado`), `EventoBarramentoImpl` (infra); publishers `VendaServico`, `RecallServico`, `DevolucaoDeClienteServico`, `DevolucaoAoCdServico` (Tomás); observer `LoteServicoAplicacao` with `adicionar(this::tratarX)` (Luís) | PDV, Gerenciar Recall, Devoluções (Tomás) → Gerenciar Lotes (Luís) | Vendas, Recall and Devoluções change stock without knowing `Lote`: they publish an event and Rastreabilidade reacts (sale write-off, quarantine, discard, DC return, back to stock); new subscribers don't change the publisher |
+| Strategy | _William, to do_ | | |
+| Template Method | `MovimentacaoDeLote` (abstract, `final aplicar(Lote)`) + `AjusteDeInventario`, `BaixaPorPerda`, `BaixaPorVenda`, `BaixaPorDevolucaoAoCd`, `RetornoDeCliente`, `Descarte` (`dominio-rastreabilidade`, `lote`) | Controle de Inventário (Luís); event reactions reuse it | Every inventory movement follows the same fixed skeleton (validate → change quantity → record itself in the lot); subclasses only supply `validar` and `novaQuantidade`, so no movement can skip validation or the record |
+| Iterator | `OrdemDeSaida` (Iterable) + `OrdemDeSaidaIterator` (`dominio-rastreabilidade`, `lote`) | Gerenciar Lotes (Luís): `GET backend/lote/ordem-de-saida`; PDV and Recall via `LoteParaVendaAdaptador`, `LoteDoSkuAdaptador` | Hides the FEFO ordering and the internal array of available lots; clients (app service, adapters, BDD) only use for-each |
+| Decorator / Proxy | _William, to do (`Preco`)_ | | |
 
 ## Features
 | Member | Feature | Complexity | Writes data? | CML | .feature | Domain | JPA | Web | Pattern |
 |--------|---------|------------|--------------|-----|----------|--------|-----|-----|---------|
-| Luís | Gerenciar Lotes | Medium | Yes (`POST backend/lote/registrar`) | [x] | [x] `gerenciar_lotes.feature` (13 scenarios) | [x] | [x] `V100__LOTE.sql` | [x] `lotes.html` | Iterator |
-| Luís | Controle de Inventário | Low | Yes (`POST backend/lote/{id}/ajustar-quantidade`, `{id}/baixar-por-perda`) | [x] | [x] `controle_de_inventario.feature` (10 scenarios) | [x] | [x] `V101__MOVIMENTACAO_LOTE.sql` | [x] `lotes.html` (detail) | Template Method |
-| Luís | Gerenciar Produtos | Low | Yes (`POST backend/sku/cadastrar`, `{id}/salvar`, `{id}/inativar`, `{id}/reativar`) | [x] | [x] `gerenciar_produtos.feature` (12 scenarios / 22 examples) | [x] | [x] `V102__CATEGORIA.sql`, `V103__SKU.sql` | [x] `produtos.html` | — (none of the group's 4) |
+| Luís | Gerenciar Lotes — DONE | Medium | Yes (`POST backend/lote/registrar`) | [x] | [x] `gerenciar_lotes.feature` (13 scenarios) | [x] | [x] `V100__LOTE.sql` | [x] `lotes.html` | Iterator |
+| Luís | Controle de Inventário — DONE | Low | Yes (`POST backend/lote/{id}/ajustar-quantidade`, `{id}/baixar-por-perda`) | [x] | [x] `controle_de_inventario.feature` (10 scenarios) | [x] | [x] `V101__MOVIMENTACAO_LOTE.sql` | [x] `lotes.html` (detail) | Template Method |
+| Luís | Gerenciar Produtos — DONE | Low | Yes (`POST backend/sku/cadastrar`, `{id}/salvar`, `{id}/inativar`, `{id}/reativar`) | [x] | [x] `gerenciar_produtos.feature` (12 scenarios / 22 examples) | [x] | [x] `V102__CATEGORIA.sql`, `V103__SKU.sql` | [x] `produtos.html` | — (none of the group's 4) |
+| Luís + Tomás | Integração Lote ↔ Vendas/Recall/Devoluções (D81–D84) — DONE | — | Yes (events change stock and situação) | [x] INV-LOTE-13..17 | [x] `situacao_do_lote.feature` (12 scenarios); `IntegracaoDoLoteTest` (3) | [x] | [x] `V104__SITUACAO_LOTE.sql` | [x] `lotes.html` (situação, movements) | Observer, Template Method, Iterator |
 | | | | | | | | | | |

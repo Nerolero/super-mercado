@@ -6,6 +6,7 @@ import static org.apache.commons.lang3.Validate.notNull;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 import br.edu.cesar.supermercado.dominio.compartilhado.LoteId;
 import br.edu.cesar.supermercado.dominio.compartilhado.SkuId;
@@ -13,6 +14,7 @@ import br.edu.cesar.supermercado.dominio.compartilhado.SkuId;
 /**
  * Gerenciar Lotes: cadastro manual (INV-LOTE-6..8) e ordem de saída FEFO, com o relógio injetado (D49).
  * Controle de Inventário: ajuste e baixa por perda de um lote existente.
+ * Reações a Vendas, Recall e Devoluções (D60): baixa da venda, quarentena, descarte, devolução ao CD e retorno.
  */
 public class LoteServico {
 	private final LoteRepositorio repositorio;
@@ -49,14 +51,40 @@ public class LoteServico {
 	}
 
 	public void ajustarQuantidade(LoteId id, int quantidadeContada) {
-		var lote = obter(id);
-		lote.ajustarQuantidade(quantidadeContada);
-		repositorio.salvar(lote);
+		alterar(id, lote -> lote.ajustarQuantidade(quantidadeContada));
 	}
 
 	public void baixarPorPerda(LoteId id, int quantidade, MotivoPerda motivo) {
+		alterar(id, lote -> lote.baixarPorPerda(quantidade, motivo));
+	}
+
+	public void darBaixa(LoteId id, int quantidade) {
+		alterar(id, lote -> lote.darBaixa(quantidade));
+	}
+
+	public void colocarEmQuarentena(LoteId id) {
+		alterar(id, Lote::colocarEmQuarentena);
+	}
+
+	public void retirarDaQuarentena(LoteId id) {
+		alterar(id, Lote::retirarDaQuarentena);
+	}
+
+	public void descartar(LoteId id) {
+		alterar(id, Lote::descartar);
+	}
+
+	public void devolverAoCd(LoteId id, int quantidade) {
+		alterar(id, lote -> lote.devolverAoCd(quantidade));
+	}
+
+	public void retornarAoEstoque(LoteId id, int quantidade) {
+		alterar(id, lote -> lote.retornarAoEstoque(quantidade));
+	}
+
+	private void alterar(LoteId id, Consumer<Lote> alteracao) {
 		var lote = obter(id);
-		lote.baixarPorPerda(quantidade, motivo);
+		alteracao.accept(lote);
 		repositorio.salvar(lote);
 	}
 

@@ -7,6 +7,8 @@ import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 
+import org.springframework.transaction.annotation.Transactional;
+
 import br.edu.cesar.supermercado.aplicacao.Identificadores;
 import br.edu.cesar.supermercado.dominio.compartilhado.DestinacaoDevolucao;
 import br.edu.cesar.supermercado.dominio.compartilhado.LoteId;
@@ -44,6 +46,7 @@ public class DevolucoesServicoAplicacao {
 		this.relogio = relogio;
 	}
 
+	@Transactional
 	public String registrarDevolucaoDeCliente(String venda, String lote, int quantidade, String motivo) {
 		notNull(venda, "Informe a venda");
 		notNull(lote, "Informe o lote devolvido");
@@ -54,12 +57,14 @@ public class DevolucoesServicoAplicacao {
 		return id;
 	}
 
+	@Transactional
 	public void definirDestinacao(String devolucao, String destinacao) {
 		notNull(destinacao, "Escolha a destinação da devolução");
 		devolucaoDeClienteServico.definirDestinacao(new DevolucaoDeClienteId(devolucao),
 				DestinacaoDevolucao.valueOf(destinacao), agora());
 	}
 
+	@Transactional
 	public String abrirDevolucaoAoCd(String motivo, List<ItemSolicitado> itens) {
 		notNull(itens, "Escolha ao menos um lote");
 		var quantidades = new LinkedHashMap<LoteId, Integer>();
@@ -69,10 +74,12 @@ public class DevolucoesServicoAplicacao {
 		return id;
 	}
 
+	@Transactional
 	public void enviarAoCd(String devolucao) {
 		devolucaoAoCdServico.enviar(new DevolucaoAoCdId(devolucao), agora());
 	}
 
+	@Transactional
 	public void concluirDevolucaoAoCd(String devolucao) {
 		devolucaoAoCdServico.concluir(new DevolucaoAoCdId(devolucao), agora());
 	}

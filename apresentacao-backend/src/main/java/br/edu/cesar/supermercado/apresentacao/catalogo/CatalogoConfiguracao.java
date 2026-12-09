@@ -5,13 +5,15 @@ import org.springframework.context.annotation.Configuration;
 
 import br.edu.cesar.supermercado.aplicacao.catalogo.categoria.CategoriaRepositorioAplicacao;
 import br.edu.cesar.supermercado.aplicacao.catalogo.categoria.CategoriaServicoAplicacao;
+import br.edu.cesar.supermercado.aplicacao.catalogo.sku.SkuParaVendaAdaptador;
 import br.edu.cesar.supermercado.aplicacao.catalogo.sku.SkuRepositorioAplicacao;
 import br.edu.cesar.supermercado.aplicacao.catalogo.sku.SkuServicoAplicacao;
 import br.edu.cesar.supermercado.dominio.catalogo.categoria.CategoriaRepositorio;
 import br.edu.cesar.supermercado.dominio.catalogo.sku.SkuRepositorio;
 import br.edu.cesar.supermercado.dominio.catalogo.sku.SkuServico;
+import br.edu.cesar.supermercado.dominio.vendas.venda.ConsultaDeSkuParaVenda;
 
-/** Monta o Catálogo (Luís): SKUs e a lista fixa de categorias. Sem relógio: não há regra de data. */
+/** Monta o Catálogo (Luís): SKUs, a lista fixa de categorias e a porta do PDV. Sem relógio: não há regra de data. */
 @Configuration
 class CatalogoConfiguracao {
 	@Bean
@@ -22,6 +24,12 @@ class CatalogoConfiguracao {
 	@Bean
 	SkuServicoAplicacao skuServicoAplicacao(SkuServico skuServico, SkuRepositorioAplicacao repositorio) {
 		return new SkuServicoAplicacao(skuServico, repositorio);
+	}
+
+	// Porta do PDV (Tomás) implementada sobre o Sku (D81)
+	@Bean
+	ConsultaDeSkuParaVenda consultaDeSkuParaVenda(SkuRepositorio repositorio) {
+		return new SkuParaVendaAdaptador(repositorio);
 	}
 
 	@Bean

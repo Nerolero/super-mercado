@@ -10,6 +10,7 @@ import java.util.List;
 
 import br.edu.cesar.supermercado.dominio.catalogo.categoria.CategoriaId;
 import br.edu.cesar.supermercado.dominio.catalogo.tag.TagId;
+import br.edu.cesar.supermercado.dominio.compartilhado.Gtin;
 import br.edu.cesar.supermercado.dominio.compartilhado.SkuId;
 
 /** Item mais granular do catálogo (raiz do agregado Skus). O id é o GTIN (D75). */

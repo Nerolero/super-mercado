@@ -6,6 +6,8 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import org.springframework.transaction.annotation.Transactional;
+
 import br.edu.cesar.supermercado.dominio.compartilhado.LoteId;
 import br.edu.cesar.supermercado.dominio.compartilhado.SkuId;
 import br.edu.cesar.supermercado.dominio.rastreabilidade.recall.ConsultaDeLotesDoSku;
@@ -33,6 +35,7 @@ public class RecallServicoAplicacao {
 		this.relogio = relogio;
 	}
 
+	@Transactional
 	public void registrar(String numero, String origem, String sku, String motivo, List<String> lotesEscolhidos) {
 		notNull(numero, "Informe o número do recall");
 		notNull(origem, "Informe a origem do recall");
@@ -43,16 +46,19 @@ public class RecallServicoAplicacao {
 				agora());
 	}
 
+	@Transactional
 	public void registrarRecolhimento(String recall, String lote, int quantidade) {
 		notNull(lote, "Informe o lote recolhido");
 		servico.registrarRecolhimento(new RecallId(recall), new LoteId(lote), quantidade);
 	}
 
+	@Transactional
 	public void definirDestino(String recall, String destino) {
 		notNull(destino, "Escolha o destino final");
 		servico.definirDestino(new RecallId(recall), DestinoFinal.valueOf(destino));
 	}
 
+	@Transactional
 	public void encerrar(String recall) {
 		servico.encerrar(new RecallId(recall), agora());
 	}

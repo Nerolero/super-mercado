@@ -8,6 +8,7 @@ import java.util.List;
 import br.edu.cesar.supermercado.dominio.catalogo.categoria.CategoriaId;
 import br.edu.cesar.supermercado.dominio.catalogo.categoria.CategoriaRepositorio;
 import br.edu.cesar.supermercado.dominio.catalogo.tag.TagId;
+import br.edu.cesar.supermercado.dominio.compartilhado.Gtin;
 import br.edu.cesar.supermercado.dominio.compartilhado.SkuId;
 
 /** Gerenciar Produtos: cadastro, edição, inativação e reativação do SKU. */

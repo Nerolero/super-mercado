@@ -24,7 +24,7 @@ public class OrdemDeSaida implements Iterable<Lote> {
 		notNull(hoje, "A data de hoje não pode ser nula");
 		this.sku = sku;
 		this.lotes = lotes.stream()
-				.filter(lote -> sku.equals(lote.getSku()) && lote.ativo(hoje))
+				.filter(lote -> sku.equals(lote.getSku()) && lote.disponivelParaVenda(hoje))
 				.sorted(Comparator.comparing(Lote::getValidade).thenComparing(Lote::getNumero))
 				.toArray(Lote[]::new);
 	}

@@ -7,11 +7,24 @@ Usuários: Gerente e Operador de Caixa. O diferencial é o Motor EDR (Gatilho �
 |---|---|---|
 | `docs/dominio.md` | **Fonte única do domínio**: visão, subdomínios, mapa de contextos, linguagem onipresente, funcionalidades, distribuição | Descrição do domínio com linguagem onipresente |
 | `modelagem/lotetag.cml` | Subdomínios, contextos, agregados e mapa de contextos | Modelo no Context Mapper |
-| `src/test/resources/features/` | Cenários BDD em português (cada dono reescreve os seus a partir de `docs/dominio.md`) | Cenários BDD |
+| `dominio-*/src/test/resources/**/*.feature` | Cenários BDD em português, automatizados com Cucumber | Cenários BDD |
 | `docs/padroes.md` | Padrões de projeto por funcionalidade | 4 ou mais padrões de projeto |
 | `docs/arquitetura.md` | Módulos, regra de dependência, contratos entre pessoas | Arquitetura limpa |
 | `docs/decisoes.md` | Registro de decisões do grupo | — |
+| `docs/mapa-historias.pdf` | Mapa de histórias oficial | Mapa de histórias |
 | `prototipo/` | Protótipo navegável (ainda do modelo antigo) | Protótipo de alta fidelidade |
 | `ia/` | Interações com IA, com data no nome | Declaração de uso de IA |
 
-Obsoletos (modelo antigo LoteTag): `docs/mapa-historias.*`, `prototipo/`, `lotes.feature`, `produtos.feature` e os `.feature` ainda não reescritos.
+Obsoletos (modelo antigo LoteTag): `prototipo/` e os `.feature` em `src/test/resources/features/` ainda não reescritos.
+
+## Padrões de projeto
+
+Detalhes e trechos em `docs/padroes.md`. Cada padrão está marcado no código com `// Pattern: <nome>`.
+
+| Padrão | Classes | Funcionalidade | Problema que resolve |
+|---|---|---|---|
+| **Iterator** | `OrdemDeSaida` (`Iterable<Lote>`) e `OrdemDeSaidaIterator` (`dominio-rastreabilidade`, pacote `lote`) | Gerenciar Lotes (Luís): `GET backend/lote/ordem-de-saida`; também o PDV e o Recall, pelos adaptadores `LoteParaVendaAdaptador` e `LoteDoSkuAdaptador` | A saída FEFO (só lotes ativos, do que vence primeiro ao último; mesma validade, menor número primeiro) fica num lugar só. Quem percorre os lotes usa `for-each` e não vê a coleção nem a regra de ordenação |
+| **Template Method** | `MovimentacaoDeLote` (abstrata, `aplicar(Lote)` final) e as subclasses `AjusteDeInventario`, `BaixaPorPerda`, `BaixaPorVenda`, `BaixaPorDevolucaoAoCd`, `RetornoDeCliente`, `Descarte` | Controle de Inventário (Luís); as reações a Vendas, Recall e Devoluções usam o mesmo esqueleto | Toda mudança de quantidade do lote segue os mesmos passos: valida, muda a quantidade e se registra no lote. As subclasses só definem `validar` e `novaQuantidade`, então nenhuma movimentação pula a validação ou o registro |
+| **Observer** | `EventoBarramento` e `EventoObservador` (`dominio-compartilhado`), `EventoBarramentoImpl` (infraestrutura). Publicam: `VendaServico` (`SellOutRegistrado`), `RecallServico` (`RecallRegistrado`, `RecallEncerrado`), `DevolucaoDeClienteServico` (`DevolucaoDeClienteDestinada`), `DevolucaoAoCdServico` (`DevolucaoAoCdEnviada`) (Tomás). Observa: `LoteServicoAplicacao` (Luís), com `barramento.adicionar(this::tratarX)` | PDV, Gerenciar Recall, Devoluções de Cliente e ao CD (Tomás) → Gerenciar Lotes (Luís) | Vendas, Recall e Devoluções mudam o estoque sem conhecer o `Lote`: publicam um evento e a Rastreabilidade reage (baixa da venda, quarentena, descarte, devolução ao CD, retorno ao estoque). Novos interessados se inscrevem sem mudar quem publica |
+| **Strategy** | _a fazer (William): `Consequencia`, uma implementação por tipo de ação_ | Motor EDR | — |
+| **Decorator** | _a fazer (William): `Preco`, `PrecoBase`, `PrecoComPromocao`_ | Gerenciar Promoções, PDV | — |

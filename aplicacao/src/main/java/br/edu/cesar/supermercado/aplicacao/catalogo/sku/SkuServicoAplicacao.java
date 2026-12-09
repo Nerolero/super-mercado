@@ -11,7 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import br.edu.cesar.supermercado.dominio.catalogo.categoria.CategoriaId;
 import br.edu.cesar.supermercado.dominio.catalogo.sku.Cest;
-import br.edu.cesar.supermercado.dominio.catalogo.sku.Gtin;
+import br.edu.cesar.supermercado.dominio.compartilhado.Gtin;
 import br.edu.cesar.supermercado.dominio.catalogo.sku.Ncm;
 import br.edu.cesar.supermercado.dominio.catalogo.sku.SkuServico;
 import br.edu.cesar.supermercado.dominio.catalogo.sku.UnidadeDeMedida;

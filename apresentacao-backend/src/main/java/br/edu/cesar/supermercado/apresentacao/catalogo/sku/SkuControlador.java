@@ -19,7 +19,7 @@ import br.edu.cesar.supermercado.apresentacao.BackendMapeador;
 import br.edu.cesar.supermercado.apresentacao.catalogo.sku.SkuFormulario.SkuDto;
 import br.edu.cesar.supermercado.dominio.catalogo.categoria.CategoriaId;
 import br.edu.cesar.supermercado.dominio.catalogo.sku.Cest;
-import br.edu.cesar.supermercado.dominio.catalogo.sku.Gtin;
+import br.edu.cesar.supermercado.dominio.compartilhado.Gtin;
 import br.edu.cesar.supermercado.dominio.catalogo.sku.Ncm;
 import br.edu.cesar.supermercado.dominio.catalogo.sku.UnidadeDeMedida;
 import br.edu.cesar.supermercado.dominio.catalogo.tag.TagId;

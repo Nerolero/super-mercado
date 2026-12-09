@@ -1,4 +1,4 @@
-package br.edu.cesar.supermercado.dominio.catalogo.sku;
+package br.edu.cesar.supermercado.dominio.compartilhado;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;

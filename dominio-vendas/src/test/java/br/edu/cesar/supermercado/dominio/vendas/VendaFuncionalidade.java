@@ -25,7 +25,7 @@ import br.edu.cesar.supermercado.dominio.compartilhado.SkuId;
 import br.edu.cesar.supermercado.dominio.compartilhado.UsuarioId;
 import br.edu.cesar.supermercado.dominio.compartilhado.VendaId;
 import br.edu.cesar.supermercado.dominio.vendas.venda.FormaPagamento;
-import br.edu.cesar.supermercado.dominio.vendas.venda.Gtin;
+import br.edu.cesar.supermercado.dominio.compartilhado.Gtin;
 import br.edu.cesar.supermercado.dominio.vendas.venda.LoteParaVenda;
 import br.edu.cesar.supermercado.dominio.vendas.venda.SituacaoVenda;
 import br.edu.cesar.supermercado.dominio.vendas.venda.SkuParaVenda;

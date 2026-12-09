@@ -1,9 +1,11 @@
 package br.edu.cesar.supermercado.dominio.rastreabilidade.lote;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -61,6 +63,10 @@ public class ControleDeInventarioFuncionalidade extends RastreabilidadeFuncional
 		var obtidas = lote(numero).getMovimentacoes().stream().map(m -> switch (m) {
 			case AjusteDeInventario a -> "AJUSTE " + a.getQuantidade() + " ";
 			case BaixaPorPerda b -> "BAIXA " + b.getQuantidade() + " " + b.getMotivo();
+			case BaixaPorVenda v -> "VENDA " + v.getQuantidade() + " ";
+			case BaixaPorDevolucaoAoCd d -> "DEVOLUCAO_AO_CD " + d.getQuantidade() + " ";
+			case RetornoDeCliente r -> "RETORNO_DE_CLIENTE " + r.getQuantidade() + " ";
+			case Descarte d -> "DESCARTE " + d.getQuantidade() + " ";
 		}).toList();
 		assertEquals(esperadas, obtidas);
 	}
@@ -76,6 +82,70 @@ public class ControleDeInventarioFuncionalidade extends RastreabilidadeFuncional
 		var lote = lote(numero);
 		assertEquals(quantidade, lote.getQuantidade());
 		assertTrue(lote.getMovimentacoes().isEmpty());
+	}
+
+	// ---- situacao_do_lote.feature: reações a Vendas, Recall e Devoluções (mesmo estado do Contexto acima)
+
+	@Dado("que o lote {string} está em quarentena")
+	public void queOLoteEstaEmQuarentena(String numero) {
+		loteServico.colocarEmQuarentena(lote(numero).getId());
+	}
+
+	@Quando("o PDV vende {int} unidades do lote {string}")
+	public void oPdvVendeUnidadesDoLote(int quantidade, String numero) {
+		tentar(() -> loteServico.darBaixa(lote(numero).getId(), quantidade));
+	}
+
+	@Quando("o lote {string} entra em quarentena")
+	public void oLoteEntraEmQuarentena(String numero) {
+		tentar(() -> loteServico.colocarEmQuarentena(lote(numero).getId()));
+	}
+
+	@Quando("o lote {string} sai da quarentena")
+	public void oLoteSaiDaQuarentena(String numero) {
+		tentar(() -> loteServico.retirarDaQuarentena(lote(numero).getId()));
+	}
+
+	@Quando("o lote {string} é descartado")
+	public void oLoteEDescartado(String numero) {
+		tentar(() -> loteServico.descartar(lote(numero).getId()));
+	}
+
+	@Quando("{int} unidades do lote {string} são devolvidas ao CD")
+	public void unidadesDoLoteSaoDevolvidasAoCd(int quantidade, String numero) {
+		tentar(() -> loteServico.devolverAoCd(lote(numero).getId(), quantidade));
+	}
+
+	@Quando("o cliente devolve {int} unidades do lote {string} ao estoque")
+	public void oClienteDevolveUnidadesAoEstoque(int quantidade, String numero) {
+		tentar(() -> loteServico.retornarAoEstoque(lote(numero).getId(), quantidade));
+	}
+
+	@Então("o lote {string} está disponível para venda")
+	public void oLoteEstaDisponivelParaVenda(String numero) {
+		assertTrue(lote(numero).disponivelParaVenda(hoje));
+	}
+
+	@Então("o lote {string} não está disponível para venda")
+	public void oLoteNaoEstaDisponivelParaVenda(String numero) {
+		assertFalse(lote(numero).disponivelParaVenda(hoje));
+	}
+
+	@Então("a ordem de saída do SKU {string} tem só os lotes {string}")
+	public void aOrdemDeSaidaTemSoOsLotes(String sku, String numeros) {
+		var obtidos = new ArrayList<String>();
+		for (var lote : loteServico.ordemDeSaida(new SkuId(sku))) {
+			obtidos.add(lote.getNumero());
+		}
+		assertEquals(List.of(numeros.split(",\\s*")), obtidos);
+	}
+
+	private void tentar(Runnable acao) {
+		try {
+			acao.run();
+		} catch (IllegalArgumentException | IllegalStateException | NullPointerException e) {
+			excecao = e;
+		}
 	}
 
 	private static MotivoPerda motivo(String texto) {

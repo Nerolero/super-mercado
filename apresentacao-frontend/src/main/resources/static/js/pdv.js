@@ -4,9 +4,9 @@
 	let venda = null;
 	let forma = null;
 
-	// GTINs dos SKUs de exemplo da infraestrutura provisória (até o Catálogo do Luís terminar).
-	$('#exemplos').textContent = 'GTINs de exemplo (provisório): 7890000000011 leite · 7890000000028 arroz · '
-		+ '7890000000035 feijão · 7890000000042 café · 7890000000059 iogurte';
+	// GTINs de exemplo (com dígito verificador válido): cadastre-os em Produtos e registre lotes para vender.
+	$('#exemplos').textContent = 'GTINs de exemplo (cadastre em Produtos): 7890000000017 leite · 7890000000024 arroz · '
+		+ '7890000000031 feijão · 7890000000048 café · 7890000000055 iogurte';
 
 	function mostrar() {
 		const aberta = venda && venda.situacao === 'ABERTA';

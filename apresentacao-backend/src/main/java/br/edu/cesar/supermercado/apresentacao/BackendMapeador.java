@@ -7,7 +7,7 @@ import org.springframework.stereotype.Component;
 
 import br.edu.cesar.supermercado.dominio.catalogo.categoria.CategoriaId;
 import br.edu.cesar.supermercado.dominio.catalogo.sku.Cest;
-import br.edu.cesar.supermercado.dominio.catalogo.sku.Gtin;
+import br.edu.cesar.supermercado.dominio.compartilhado.Gtin;
 import br.edu.cesar.supermercado.dominio.catalogo.sku.Ncm;
 import br.edu.cesar.supermercado.dominio.catalogo.tag.TagId;
 import br.edu.cesar.supermercado.dominio.compartilhado.LoteId;

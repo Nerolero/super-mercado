@@ -10,7 +10,15 @@ import java.util.List;
 
 import org.springframework.transaction.annotation.Transactional;
 
+import br.edu.cesar.supermercado.dominio.compartilhado.DestinacaoDevolucao;
+import br.edu.cesar.supermercado.dominio.compartilhado.DestinoFinal;
+import br.edu.cesar.supermercado.dominio.compartilhado.DevolucaoAoCdEnviada;
+import br.edu.cesar.supermercado.dominio.compartilhado.DevolucaoDeClienteDestinada;
+import br.edu.cesar.supermercado.dominio.compartilhado.EventoBarramento;
 import br.edu.cesar.supermercado.dominio.compartilhado.LoteId;
+import br.edu.cesar.supermercado.dominio.compartilhado.RecallEncerrado;
+import br.edu.cesar.supermercado.dominio.compartilhado.RecallRegistrado;
+import br.edu.cesar.supermercado.dominio.compartilhado.SellOutRegistrado;
 import br.edu.cesar.supermercado.dominio.compartilhado.SkuId;
 import br.edu.cesar.supermercado.dominio.rastreabilidade.lote.Lote;
 import br.edu.cesar.supermercado.dominio.rastreabilidade.lote.LoteServico;
@@ -22,13 +30,53 @@ public class LoteServicoAplicacao {
 	private final LoteRepositorioAplicacao repositorio;
 	private final Clock relogio;
 
-	public LoteServicoAplicacao(LoteServico loteServico, LoteRepositorioAplicacao repositorio, Clock relogio) {
+	public LoteServicoAplicacao(LoteServico loteServico, LoteRepositorioAplicacao repositorio, Clock relogio,
+			EventoBarramento barramento) {
 		notNull(loteServico, "O serviço de lotes não pode ser nulo");
 		notNull(repositorio, "O repositório não pode ser nulo");
 		notNull(relogio, "O relógio não pode ser nulo");
+		notNull(barramento, "O barramento de eventos não pode ser nulo");
 		this.loteServico = loteServico;
 		this.repositorio = repositorio;
 		this.relogio = relogio;
+		// Pattern: Observer — o Lote reage aos eventos de Vendas, Recall e Devoluções (D60, D62)
+		barramento.adicionar(this::tratarSellOutRegistrado);
+		barramento.adicionar(this::tratarRecallRegistrado);
+		barramento.adicionar(this::tratarRecallEncerrado);
+		barramento.adicionar(this::tratarDevolucaoAoCdEnviada);
+		barramento.adicionar(this::tratarDevolucaoDeClienteDestinada);
+	}
+
+	// Os tratadores rodam na transação de quem publicou o evento (o barramento é síncrono): this:: não passa
+	// pelo proxy do Spring, então a fronteira @Transactional é a do comando publicador (D83).
+
+	/** Venda fechada: baixa de cada item no lote de onde saiu. */
+	public void tratarSellOutRegistrado(SellOutRegistrado evento) {
+		evento.getItens().forEach(item -> loteServico.darBaixa(item.getLote(), item.getQuantidade()));
+	}
+
+	/** Recall registrado: os lotes afetados entram em quarentena. */
+	public void tratarRecallRegistrado(RecallRegistrado evento) {
+		evento.getLotes().forEach(loteServico::colocarEmQuarentena);
+	}
+
+	/** Recall encerrado: DESTRUICAO descarta os lotes; DEVOLUCAO_AO_CD os mantém em quarentena até o envio (D60). */
+	public void tratarRecallEncerrado(RecallEncerrado evento) {
+		if (evento.getDestinoFinal() == DestinoFinal.DESTRUICAO) {
+			evento.getLotes().forEach(loteServico::descartar);
+		}
+	}
+
+	/** Devolução ao CD enviada: as unidades saem dos lotes; o lote que zera fica DEVOLVIDO. */
+	public void tratarDevolucaoAoCdEnviada(DevolucaoAoCdEnviada evento) {
+		evento.getItens().forEach(item -> loteServico.devolverAoCd(item.getLote(), item.getQuantidade()));
+	}
+
+	/** Devolução de cliente: RETORNAR_AO_ESTOQUE devolve as unidades ao lote; AVARIA não volta ao estoque (D60). */
+	public void tratarDevolucaoDeClienteDestinada(DevolucaoDeClienteDestinada evento) {
+		if (evento.getDestinacao() == DestinacaoDevolucao.RETORNAR_AO_ESTOQUE) {
+			loteServico.retornarAoEstoque(evento.getLote(), evento.getQuantidade());
+		}
 	}
 
 	@Transactional

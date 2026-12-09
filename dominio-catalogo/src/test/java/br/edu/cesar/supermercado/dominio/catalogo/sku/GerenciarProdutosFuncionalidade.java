@@ -13,6 +13,7 @@ import br.edu.cesar.supermercado.dominio.catalogo.CatalogoFuncionalidade;
 import br.edu.cesar.supermercado.dominio.catalogo.categoria.Categoria;
 import br.edu.cesar.supermercado.dominio.catalogo.categoria.CategoriaId;
 import br.edu.cesar.supermercado.dominio.catalogo.tag.TagId;
+import br.edu.cesar.supermercado.dominio.compartilhado.Gtin;
 import br.edu.cesar.supermercado.dominio.compartilhado.SkuId;
 import io.cucumber.java.pt.Dado;
 import io.cucumber.java.pt.Então;

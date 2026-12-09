@@ -14,4 +14,6 @@ public interface LoteRepositorio {
 	boolean existePorNumero(String numero, SkuId sku);
 
 	List<Lote> pesquisarPorSku(SkuId sku);
+
+	List<Lote> pesquisarEmQuarentena();
 }

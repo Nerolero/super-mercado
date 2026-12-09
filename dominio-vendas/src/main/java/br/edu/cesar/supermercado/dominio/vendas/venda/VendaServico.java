@@ -8,6 +8,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 import br.edu.cesar.supermercado.dominio.compartilhado.EventoBarramento;
+import br.edu.cesar.supermercado.dominio.compartilhado.Gtin;
 import br.edu.cesar.supermercado.dominio.compartilhado.UsuarioId;
 import br.edu.cesar.supermercado.dominio.compartilhado.VendaId;
 

@@ -5,7 +5,7 @@
 	const $ = s => document.querySelector(s);
 	const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 	const data = iso => iso.split('-').reverse().join('/');
-	const SELO = { ATIVO: 'ok', VENCIDO: 'ba', ESGOTADO: 'bl' };
+	const SELO = { ATIVO: 'ok', VENCIDO: 'ba', ESGOTADO: 'bl', EM_QUARENTENA: 'wa', DEVOLVIDO: 'in', DESCARTADO: 're' };
 	let lotes = [];
 	let ordem = [];
 	let aberto = null; // lote mostrado no detalhe

@@ -11,8 +11,8 @@ Funcionalidade: PDV Frente de Caixa
       | GTIN          | SKU      | descrição                     | situação |
       | 7891000100103 | SKU-0001 | Leite Integral 1L             | ATIVO    |
       | 7891000100110 | SKU-0002 | Iogurte de Morango 170g       | ATIVO    |
-      | 7891000400408 | SKU-0003 | Peito de Frango Congelado 1kg | ATIVO    |
-      | 7891000300301 | SKU-0004 | Requeijão Cremoso 200g        | INATIVO  |
+      | 7891000400401 | SKU-0003 | Peito de Frango Congelado 1kg | ATIVO    |
+      | 7891000300305 | SKU-0004 | Requeijão Cremoso 200g        | INATIVO  |
     E que Rastreabilidade tem os lotes, na ordem de saída:
       | lote      | SKU      | validade   | quantidade | situação      |
       | L2311-045 | SKU-0001 | 21/11/2026 | 120        | ATIVO         |
@@ -46,7 +46,7 @@ Funcionalidade: PDV Frente de Caixa
 
   Esquema do Cenário: Lote vencido, esgotado ou em quarentena não é vendido
     Dado que o lote "L2310-112" tem validade "<validade>", quantidade <quantidade> e situação "<situação>"
-    Quando o caixa lê o GTIN "7891000400408" com quantidade 1
+    Quando o caixa lê o GTIN "7891000400401" com quantidade 1
     Então a operação é recusada com a mensagem "Peito de Frango Congelado 1kg: nenhum lote disponível para venda"
 
     Exemplos:
@@ -70,12 +70,12 @@ Funcionalidade: PDV Frente de Caixa
     Então a operação é recusada com a mensagem "Estoque disponível insuficiente"
 
   Cenário: SKU inativo não é vendido
-    Quando o caixa lê o GTIN "7891000300301" com quantidade 1
+    Quando o caixa lê o GTIN "7891000300305" com quantidade 1
     Então a operação é recusada com a mensagem "SKU inativo não é vendido"
 
   Cenário: GTIN fora do catálogo é recusado
-    Quando o caixa lê o GTIN "7891000999990" com quantidade 1
-    Então a operação é recusada com a mensagem "Nenhum SKU com o GTIN 7891000999990"
+    Quando o caixa lê o GTIN "7891000999998" com quantidade 1
+    Então a operação é recusada com a mensagem "Nenhum SKU com o GTIN 7891000999998"
 
   Cenário: Cancelar item antes de fechar
     Dado que o caixa leu o GTIN "7891000100103" com quantidade 2
@@ -85,7 +85,7 @@ Funcionalidade: PDV Frente de Caixa
 
   Cenário: Fechar a venda emite o cupom e publica o sell-out
     Dado que o caixa leu o GTIN "7891000100103" com quantidade 2
-    E que o caixa leu o GTIN "7891000400408" com quantidade 1
+    E que o caixa leu o GTIN "7891000400401" com quantidade 1
     Quando o caixa fecha a venda com "PIX"
     Então a venda "V-0001" fica "CONCLUIDA" com forma de pagamento "PIX"
     E o cupom da venda é emitido em 18/11/2026 10:30
@@ -107,7 +107,7 @@ Funcionalidade: PDV Frente de Caixa
   Cenário: Venda concluída não recebe itens
     Dado que o caixa leu o GTIN "7891000100103" com quantidade 2
     E que o caixa fechou a venda com "CARTAO_DE_DEBITO"
-    Quando o caixa lê o GTIN "7891000400408" com quantidade 1
+    Quando o caixa lê o GTIN "7891000400401" com quantidade 1
     Então a operação é recusada com a mensagem "A venda não está aberta"
 
   Cenário: Consultar preço sem vender

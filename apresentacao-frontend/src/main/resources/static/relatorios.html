@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relatórios · Supermercado Cooperado</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body data-pagina="relatorios" data-titulo="Consultar Relatórios" data-caminho="Vendas › Relatórios">
+<div class="ph"><h2>Relatórios</h2></div>
+<form class="bar" id="periodo">
+	<label>De <input type="date" name="inicio" required></label>
+	<label>até <input type="date" name="fim" required></label>
+	<button class="btn p">Atualizar</button>
+</form>
+<div class="tabs" id="abas"><button class="on" data-aba="vendas">Vendas</button><button data-aba="devolucoes">Devoluções e recall</button></div>
+<div id="vendas"></div>
+<div id="devolucoes" hidden></div>
+
+<script src="js/acesso.js"></script>
+<script src="js/api.js"></script>
+<script src="js/formato.js"></script>
+<script src="js/relatorios.js"></script>
+<script src="js/layout.js"></script>
+</body>
+</html>

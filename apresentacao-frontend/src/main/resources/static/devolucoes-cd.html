@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Devoluções ao CD · Supermercado Cooperado</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body data-pagina="devolucoes-cd" data-titulo="Gerenciar Devoluções ao CD (B2B)" data-caminho="Devoluções › Ao CD">
+<div class="ph"><h2>Devoluções ao CD</h2><button class="btn p" id="nova">+ Nova devolução ao CD</button></div>
+
+<form class="card" id="registro" hidden>
+	<h3>Nova devolução ao CD</h3>
+	<p class="mu">Só lotes em quarentena voltam ao CD. Escolha os lotes e a quantidade de cada um.</p>
+	<div id="lotes"></div>
+	<label class="f"><span>Motivo</span><input name="motivo" required placeholder="Ex.: Recall RC-2026-0412"></label>
+	<div class="bar"><button class="btn p">Abrir devolução ao CD</button><button type="button" class="btn" id="fechar-registro">Fechar</button></div>
+</form>
+
+<div class="tabs" id="abas"><button class="on" data-aba="ABERTA">Abertas</button><button data-aba="ENVIADA_AO_CD">Enviadas ao CD</button><button data-aba="CONCLUIDA">Concluídas</button></div>
+<div id="lista"></div>
+<p class="mu">A situação só avança: Aberta → Enviada ao CD (gera a guia de devolução e dá baixa nos lotes) → Concluída.</p>
+
+<script src="js/acesso.js"></script>
+<script src="js/api.js"></script>
+<script src="js/formato.js"></script>
+<script src="js/devolucoes-cd.js"></script>
+<script src="js/layout.js"></script>
+</body>
+</html>

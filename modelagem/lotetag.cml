@@ -292,38 +292,67 @@ BoundedContext RastreabilidadeContext implements Rastreabilidade {
 	}
 
 	/* Controle de Inventário */
-	/* Dono: Tomás (Gerenciar Recall). Só termos alinhados a §4; o resto é dele. */
+	/* Dono: Tomás (Gerenciar Recall): pacote recall de dominio-rastreabilidade; eventos em dominio-compartilhado (decisoes D59, D62, D64). */
 	Aggregate Recalls {
-		// INV-RECALL-1 Encerrar recall exige destino final (§4.2 regra 6)
+		// INV-RECALL-1 Encerrar exige todas as unidades recolhidas e o destino final: "Para encerrar, recolha todas as unidades e escolha o destino final"
+		// INV-RECALL-2 Ao menos um lote do SKU: "Escolha ao menos um lote do SKU"; lote de outro SKU: "O lote <lote> não é do SKU do recall"
+		// INV-RECALL-3 Recall encerrado não muda: "O recall está encerrado"
+		// INV-RECALL-4 Recolhida <= a recolher: "O recolhido não pode passar do a recolher"
+		// INV-RECALL-5 Nº do comunicado único: "Já existe um recall com este número"
+		// INV-RECALL-6 Motivo obrigatório: "Informe o motivo do recall"
 		Entity Recall {
 			aggregateRoot
 			- RecallId id
-			String numeroComunicado
 			- OrigemRecall origem
 			- SkuId sku
 			String motivo
+			LocalDateTime abertura
 			- EtapaRecall etapa
 			- List<TarefaDeRecolhimento> tarefas
 			- DestinoFinal destinoFinal nullable
-			def void colocarLotesEmQuarentena();
+			LocalDateTime encerramento nullable
+			def @RecallRegistrado registrado();
 			def void registrarRecolhimento(@LoteId lote, int quantidade);
 			def void definirDestino(@DestinoFinal destino);
-			def void encerrar();
+			def @RecallEncerrado encerrar(LocalDateTime agora);
 
 			Repository RecallRepositorio {
+				void salvar(@Recall recall);
 				@Recall obter(@RecallId id);
-				boolean existePorNumero(String numeroComunicado);
 			}
 		}
+		/* Uma por lote do recall; a quantidade a recolher é a do lote no registro. */
 		Entity TarefaDeRecolhimento {
 			- LoteId lote
-			int aRecolher
-			int recolhida
+			int quantidadeARecolher
+			int quantidadeRecolhida
 		}
-		ValueObject RecallId { String valor }
-		enum OrigemRecall { ANVISA, FABRICANTE, COOPERATIVA }   /* a confirmar: Tomás (§4 cita só ANVISA e fabricante) */
-		enum EtapaRecall { REGISTRADO, EM_QUARENTENA, RECOLHENDO, ENCERRADO }   /* a confirmar: Tomás */
+		ValueObject RecallId { String valor }   /* nº do comunicado */
+		enum OrigemRecall { ANVISA, FABRICANTE }
+		enum EtapaRecall { EM_QUARENTENA, RECOLHENDO, ENCERRADO }
 		enum DestinoFinal { DEVOLUCAO_AO_CD, DESTRUICAO }
+
+		/* Rastreabilidade (Lote) observa: lotes -> EM_QUARENTENA */
+		DomainEvent RecallRegistrado {
+			String recall
+			- SkuId sku
+			- List<LoteId> lotes
+			LocalDateTime ocorreuEm
+		}
+		/* Rastreabilidade (Lote) observa: DESTRUICAO -> DESCARTADO; DEVOLUCAO_AO_CD -> segue em quarentena até a Devolução ao CD */
+		DomainEvent RecallEncerrado {
+			String recall
+			- List<LoteId> lotes
+			- DestinoFinal destinoFinal
+			LocalDateTime ocorreuEm
+		}
+
+		Service RecallServico {
+			void registrar(@RecallId id, @OrigemRecall origem, @SkuId sku, String motivo, List<@LoteId> lotes, LocalDateTime agora);
+			void registrarRecolhimento(@RecallId recall, @LoteId lote, int quantidade);
+			void definirDestino(@RecallId recall, @DestinoFinal destino);
+			void encerrar(@RecallId recall, LocalDateTime agora);
+		}
 	}
 }
 
@@ -511,27 +540,38 @@ BoundedContext VendasPdVContext implements VendasPdV {
 	responsibilities = "Venda", "ItemVenda", "Cupom", "SellOutRegistrado"
 
 	Aggregate Vendas {
+		// INV-VENDA-1 Só venda aberta muda: "A venda não está aberta"
+		// INV-VENDA-2 Fechar exige forma de pagamento: "Escolha a forma de pagamento para fechar a venda"
+		// INV-VENDA-3 Fechar exige itens: "A venda não tem itens"
+		// INV-VENDA-4 Lote vencido, esgotado ou em quarentena não é vendido; saída por FEFO: "<SKU>: nenhum lote disponível para venda"
+		// INV-VENDA-5 Quantidade <= soma dos lotes vendáveis: "Estoque disponível insuficiente"
+		// INV-VENDA-6 SKU inativo não é vendido: "SKU inativo não é vendido"
 		Entity Venda {
 			aggregateRoot
 			- VendaId id
+			- UsuarioId operador
 			LocalDateTime abertura
 			- SituacaoVenda situacao
 			- List<ItemVenda> itens
 			- FormaPagamento formaPagamento nullable
+			- Cupom cupom nullable
 			BigDecimal total
-			def void adicionarItem(@SkuId sku, int quantidade);
-			def void cancelarItem(int indice);
-			def void fechar(@FormaPagamento forma);
+			def void adicionarItem(@ItemVenda item);
+			def @ItemVenda cancelarItem(int indice);
+			def @SellOutRegistrado fechar(@FormaPagamento forma, LocalDateTime fechamento);
+			def void cancelar();
 
 			Repository VendaRepositorio {
+				void salvar(@Venda venda);
 				@Venda obter(@VendaId id);
-				List<@Venda> pesquisarPorDia(LocalDate dia);
 			}
 		}
 		ValueObject VendaId { String valor }
+		/* Um item por lote: a quantidade lida é repartida entre os lotes pela ordem FEFO. */
 		ValueObject ItemVenda {
 			- SkuId sku
 			- LoteId lote
+			String descricao
 			int quantidade
 			BigDecimal precoFinal
 		}
@@ -540,19 +580,27 @@ BoundedContext VendasPdVContext implements VendasPdV {
 			LocalDateTime emitidoEm
 		}
 		enum SituacaoVenda { ABERTA, CONCLUIDA, CANCELADA }
-		enum FormaPagamento { DINHEIRO, CARTAO_DE_DEBITO, CARTAO_DE_CREDITO, PIX }   /* a confirmar: Tomás (P9c) */
+		enum FormaPagamento { DINHEIRO, CARTAO_DE_DEBITO, CARTAO_DE_CREDITO, PIX }
 
-		/* Conteúdo a definir por Tomás (P6) */
+		/* decisoes D61: publicado ao fechar a venda; Rastreabilidade dá baixa, Motor EDR e Reposição observam */
 		DomainEvent SellOutRegistrado {
 			- VendaId venda
+			- List<ItemSellOut> itens
+			LocalDateTime ocorreuEm
+		}
+		ValueObject ItemSellOut {
 			- SkuId sku
 			- LoteId lote
 			int quantidade
-			LocalDateTime ocorreuEm
 		}
 
 		Service VendaServico {
-			BigDecimal consultarPreco(@Gtin gtin);
+			void abrir(@VendaId id, @UsuarioId operador, LocalDateTime agora);
+			void adicionarItem(@VendaId venda, @Gtin gtin, int quantidade, LocalDateTime agora);
+			void cancelarItem(@VendaId venda, int indice);
+			void fechar(@VendaId venda, @FormaPagamento forma, LocalDateTime agora);
+			void cancelar(@VendaId venda);
+			BigDecimal consultarPreco(@Gtin gtin, LocalDateTime agora);
 		}
 	}
 }
@@ -564,6 +612,11 @@ BoundedContext DevolucoesContext implements Devolucoes {
 	responsibilities = "DevolucaoDeCliente", "DevolucaoAoCd", "GuiaDeDevolucao"
 
 	Aggregate DevolucoesDeCliente {
+		// INV-DEVCLI-1 Só venda concluída: "Só venda concluída tem devolução"
+		// INV-DEVCLI-2 Prazo de 7 dias: "O prazo de devolução é de 7 dias após a venda"
+		// INV-DEVCLI-3 O lote é da venda: "O lote <lote> não está na venda <venda>"
+		// INV-DEVCLI-4 Quantidade <= vendido - já devolvido: "A quantidade passa do vendido menos o já devolvido (<n>)"
+		// INV-DEVCLI-5 Destinação uma vez só: "A destinação da devolução já foi definida"
 		Entity DevolucaoDeCliente {
 			aggregateRoot
 			- DevolucaoDeClienteId id
@@ -571,47 +624,138 @@ BoundedContext DevolucoesContext implements Devolucoes {
 			- SkuId sku
 			- LoteId lote
 			int quantidade
+			- MotivoDevolucao motivo
+			LocalDateTime registradaEm
 			- DestinacaoDevolucao destinacao nullable
-			LocalDate data
-			def void definirDestinacao(@DestinacaoDevolucao destinacao);
+			LocalDateTime destinadaEm nullable
+			def @DevolucaoDeClienteDestinada definirDestinacao(@DestinacaoDevolucao destinacao, LocalDateTime agora);
+
+			Repository DevolucaoDeClienteRepositorio {
+				void salvar(@DevolucaoDeCliente devolucao);
+				@DevolucaoDeCliente obter(@DevolucaoDeClienteId id);
+				List<@DevolucaoDeCliente> pesquisarPorVenda(@VendaId venda);
+			}
 		}
 		ValueObject DevolucaoDeClienteId { String valor }
-		enum DestinacaoDevolucao { RETORNAR_AO_ESTOQUE, AVARIA }   /* a confirmar: Tomás (P9c) */
+		enum MotivoDevolucao { DEFEITO, ARREPENDIMENTO }
+		enum DestinacaoDevolucao { RETORNAR_AO_ESTOQUE, AVARIA }
+
+		/* Rastreabilidade observa: RETORNAR_AO_ESTOQUE soma ao lote */
+		DomainEvent DevolucaoDeClienteDestinada {
+			- VendaId venda
+			- SkuId sku
+			- LoteId lote
+			int quantidade
+			- DestinacaoDevolucao destinacao
+			LocalDateTime ocorreuEm
+		}
+
+		Service DevolucaoDeClienteServico {
+			void registrar(@DevolucaoDeClienteId id, @VendaId venda, @LoteId lote, int quantidade, @MotivoDevolucao motivo, LocalDateTime agora);
+			void definirDestinacao(@DevolucaoDeClienteId id, @DestinacaoDevolucao destinacao, LocalDateTime agora);
+		}
 	}
 
 	Aggregate DevolucoesAoCd {
+		// INV-DEVCD-1 Só lote em quarentena: "O lote <lote> não está em quarentena"
+		// INV-DEVCD-2 Quantidade <= a do lote: "A quantidade passa da quantidade do lote <lote> (<n>)"
+		// INV-DEVCD-3 Lote em uma só devolução ao CD aberta: "O lote <lote> já está na devolução ao CD <id>"
+		// INV-DEVCD-4 A situação só avança: "A devolução ao CD já foi enviada", "Envie a devolução ao CD antes de concluir", "A devolução ao CD já foi concluída"
 		Entity DevolucaoAoCd {
 			aggregateRoot
 			- DevolucaoAoCdId id
-			- List<LoteId> lotes
-			- GuiaDeDevolucao guia
+			String motivo
+			- List<ItemDevolucaoAoCd> itens
+			LocalDateTime abertura
 			- SituacaoDevolucaoAoCd situacao
-			def void enviar();
-			def void concluir();
+			- GuiaDeDevolucao guia nullable
+			LocalDateTime conclusao nullable
+			def @DevolucaoAoCdEnviada enviar(LocalDateTime agora);
+			def void concluir(LocalDateTime agora);
+
+			Repository DevolucaoAoCdRepositorio {
+				void salvar(@DevolucaoAoCd devolucao);
+				@DevolucaoAoCd obter(@DevolucaoAoCdId id);
+				List<@DevolucaoAoCd> pesquisarAbertas();
+			}
 		}
 		ValueObject DevolucaoAoCdId { String valor }
+		ValueObject ItemDevolucaoAoCd {
+			- LoteId lote
+			- SkuId sku
+			int quantidade
+		}
+		/* Gerada ao enviar: número GD-<id da devolução> */
 		ValueObject GuiaDeDevolucao {
 			String numero
 			LocalDate data
 		}
-		enum SituacaoDevolucaoAoCd { ABERTA, ENVIADA_AO_CD, CONCLUIDA }   /* a confirmar: Tomás */
+		enum SituacaoDevolucaoAoCd { ABERTA, ENVIADA_AO_CD, CONCLUIDA }
+
+		/* Rastreabilidade observa: baixa no lote; lote zerado -> DEVOLVIDO */
+		DomainEvent DevolucaoAoCdEnviada {
+			String guia
+			- List<ItemDevolvidoAoCd> itens
+			LocalDateTime ocorreuEm
+		}
+		ValueObject ItemDevolvidoAoCd {
+			- LoteId lote
+			int quantidade
+		}
+
+		Service DevolucaoAoCdServico {
+			void abrir(@DevolucaoAoCdId id, String motivo, List<@ItemDevolucaoAoCd> itens, LocalDateTime agora);
+			void enviar(@DevolucaoAoCdId id, LocalDateTime agora);
+			void concluir(@DevolucaoAoCdId id, LocalDateTime agora);
+		}
 	}
 }
 
 /* ============================== Acesso (genérico) — dono: Tomás ============================== */
 BoundedContext AcessoContext implements Acesso {
 	type = FEATURE
-	domainVisionStatement = "Login e perfis: Gerente (acesso total) e Operador de Caixa (só PDV)."
+	domainVisionStatement = "Login e perfis: Gerente (acesso total) e Operador de Caixa (só PDV). Login simples (decisoes D58)."
 	responsibilities = "Usuario", "Perfil"
 
 	Aggregate Usuarios {
+		// INV-USUARIO-1 Login único: "Já existe um usuário com este login"
+		// INV-USUARIO-2 Senha com ao menos 6 caracteres: "A senha deve ter ao menos 6 caracteres"
+		// INV-USUARIO-3 Ao menos um gerente ativo: "A loja precisa de ao menos um gerente ativo"
+		// INV-USUARIO-4 Autenticação: "Login ou senha inválidos", "Usuário inativo"
 		Entity Usuario {
 			aggregateRoot
 			- UsuarioId id
 			String login
+			String nome
 			- Perfil perfil
+			- Senha senha
+			boolean ativo
+			def boolean senhaConfere(String texto);
+			def void inativar();
+			def void reativar();
+
+			Repository UsuarioRepositorio {
+				void salvar(@Usuario usuario);
+				@Usuario obter(@UsuarioId id);
+				@Usuario obterPorLogin(String login);
+				long contarGerentesAtivos();
+			}
 		}
 		ValueObject UsuarioId { String valor }
+		/* Só o hash PBKDF2 e o sal; nunca a senha em texto */
+		ValueObject Senha {
+			String hash
+			String sal
+		}
 		enum Perfil { GERENTE, CAIXA }
+
+		Service UsuarioServico {
+			@Usuario autenticar(String login, String senha);
+			void cadastrar(@UsuarioId id, String login, String nome, @Perfil perfil, String senha);
+			void alterar(@UsuarioId id, String nome, @Perfil perfil);
+			void redefinirSenha(@UsuarioId id, String senha);
+			void inativar(@UsuarioId id);
+			void reativar(@UsuarioId id);
+		}
 	}
 }

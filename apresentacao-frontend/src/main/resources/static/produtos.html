@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Produtos · Supermercado Cooperado</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body data-pagina="produtos" data-titulo="Produtos" data-caminho="Catálogo › Produtos">
+
+<!-- Protótipo p03: lista de SKUs -->
+<section id="lista">
+	<div class="ph"><h2>Produtos</h2><button class="btn p" id="novo">+ Novo produto</button></div>
+	<form class="bar" id="filtro">
+		<input id="texto" placeholder="Descrição ou GTIN">
+		<select id="f-categoria"><option value="">Categoria</option></select>
+		<select id="f-situacao"><option value="">Situação</option><option value="ATIVO">Ativo</option><option value="INATIVO">Inativo</option></select>
+		<button class="btn">Pesquisar</button>
+	</form>
+	<div class="tw"><table>
+		<thead><tr><th>Descrição</th><th>GTIN</th><th>Categoria</th><th>Unidade</th><th>Preço</th><th>Situação</th></tr></thead>
+		<tbody id="skus"></tbody>
+	</table></div>
+	<p class="mu">O SKU não é excluído: é inativado, para preservar o histórico de vendas e movimentações.</p>
+</section>
+
+<!-- Protótipos p04n (novo) e p04 (editar) -->
+<section id="edicao" hidden>
+	<form class="card" id="formulario">
+		<h3 id="f-titulo"></h3>
+		<label class="f"><span>GTIN (código de barras)</span><input name="gtin" placeholder="8, 12, 13 ou 14 dígitos" inputmode="numeric" required></label>
+		<label class="f"><span>Descrição</span><input name="descricao" placeholder="Ex.: Leite Integral 1L" required></label>
+		<label class="f"><span>NCM</span><input name="ncm" placeholder="8 dígitos" inputmode="numeric" required></label>
+		<label class="f"><span>CEST (opcional)</span><input name="cest" placeholder="7 dígitos" inputmode="numeric"></label>
+		<label class="f"><span>Unidade de medida</span><select name="unidadeDeMedida" required></select></label>
+		<label class="f"><span>Categoria (uma por produto)</span><select name="categoria" required><option value="">— escolher —</option></select></label>
+		<label class="f"><span>Tags (separadas por vírgula)</span><input name="tags" placeholder="Ex.: PERECIVEL, ALTO_GIRO"></label>
+		<label class="f"><span>Preço de venda (R$)</span><input name="precoDeVenda" type="number" step="0.01" placeholder="0,00" required></label>
+		<div class="bar">
+			<button class="btn p">Salvar</button>
+			<button type="button" class="btn" id="inativar" hidden>Inativar</button>
+			<button type="button" class="btn" id="reativar" hidden>Reativar</button>
+			<button type="button" class="btn" id="cancelar">Cancelar</button>
+		</div>
+	</form>
+</section>
+
+<script src="js/api.js"></script>
+<script src="js/layout.js"></script>
+<script src="js/produtos.js"></script>
+</body>
+</html>

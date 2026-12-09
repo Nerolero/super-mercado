@@ -65,4 +65,4 @@ As demais decisões do Tomás (P1a, P2c, P6, P7, P9c e a confirmação das situa
 - `modelagem/lotetag.cml` juntou sem conflito (Lote do Luís acima, Recall do Tomás abaixo).
 - D60 comparada com a regra do Luís (D70): iguais para ATIVO/VENCIDO/ESGOTADO; falta combinar qual situação prevalece quando
   um lote zera por devolução ao CD (DEVOLVIDO × ESGOTADO) ou por destruição no recall (DESCARTADO × ESGOTADO).
-- Decisões novas: `docs/decisoes.md` D74 e `docs/claude/decisions.md` D57.
+- Decisões novas: `docs/decisoes.md` D80 e `docs/claude/decisions.md` D57.

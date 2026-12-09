@@ -113,32 +113,42 @@ BoundedContext CatalogoContext implements Catalogo {
 	domainVisionStatement = "Catálogo de SKUs, categorias e tags semânticas."
 	responsibilities = "Sku", "Categoria", "Tag"
 
+	/* D75: SkuId.valor = GTIN (como Livro/Isbn); o GTIN não muda depois do cadastro */
 	Aggregate Skus {
 		// INV-SKU-1 SKU não é excluído, é inativado (§4.2 regra 4)
-		// INV-SKU-2 GTIN com dígito verificador válido (D42)
+		// INV-SKU-2 GTIN-8/12/13/14 com dígito verificador GS1 válido (D42, D75): "O GTIN deve ter 8, 12, 13 ou 14 dígitos", "O GTIN tem dígito verificador inválido"
+		// INV-SKU-3 GTIN único (é o id): "Já existe um SKU com este GTIN"
+		// INV-SKU-4 NCM obrigatório com 8 dígitos; CEST opcional com 7 dígitos (D76): "O NCM deve ter 8 dígitos", "O CEST deve ter 7 dígitos"
+		// INV-SKU-5 Descrição não vazia; preço de venda > 0: "A descrição do SKU não pode ser vazia", "O preço de venda deve ser maior que zero"
+		// INV-SKU-6 Categoria existente da lista fixa (D79): "Categoria não encontrada"
+		// INV-SKU-7 SKU inativo não é editado; inativar/reativar só mudam de situação (D77): "SKU inativo não pode ser editado", "O SKU já está inativo", "O SKU já está ativo"
+		// INV-SKU-8 Tags por TagId, sem verificar se existem (D78)
 		Entity Sku {
 			aggregateRoot
 			- SkuId id
 			- Gtin gtin
 			String descricao
 			- Ncm ncm
-			- Cest cest
+			- Cest cest   /* opcional */
 			- UnidadeDeMedida unidadeDeMedida
 			BigDecimal precoDeVenda   /* D45: no Sku; Comercial lê por SkuId */
 			- CategoriaId categoria
 			- List<TagId> tags
 			- SituacaoSku situacao
-			def void associarTag(@TagId tag);
-			def void removerTag(@TagId tag);
+			def void editar(String descricao, @Ncm ncm, @Cest cest, @UnidadeDeMedida unidadeDeMedida, @CategoriaId categoria, List<@TagId> tags, BigDecimal precoDeVenda);
 			def void inativar();
 			def void reativar();
 
 			Repository SkuRepositorio {
-				@Sku obter(@SkuId id);
-				boolean existePorGtin(@Gtin gtin);
-				List<@Sku> pesquisarPorCategoria(@CategoriaId categoria);
-				List<@Sku> pesquisarPorTag(@TagId tag);
+				void salvar(@Sku sku);
+				@Sku obter(@SkuId id);   /* Optional (D51) */
 			}
+		}
+		Service SkuServico {
+			@SkuId cadastrar(@Gtin gtin, String descricao, @Ncm ncm, @Cest cest, @UnidadeDeMedida unidadeDeMedida, @CategoriaId categoria, List<@TagId> tags, BigDecimal precoDeVenda);
+			void editar(@SkuId id, String descricao, @Ncm ncm, @Cest cest, @UnidadeDeMedida unidadeDeMedida, @CategoriaId categoria, List<@TagId> tags, BigDecimal precoDeVenda);
+			void inativar(@SkuId id);
+			void reativar(@SkuId id);
 		}
 		ValueObject SkuId { String valor }
 		ValueObject Gtin { String numero }
@@ -156,7 +166,7 @@ BoundedContext CatalogoContext implements Catalogo {
 			String nome
 
 			Repository CategoriaRepositorio {
-				@Categoria obter(@CategoriaId id);
+				@Categoria obter(@CategoriaId id);   /* Optional (D51) */
 				List<@Categoria> listar();
 			}
 		}
@@ -191,12 +201,16 @@ BoundedContext RastreabilidadeContext implements Rastreabilidade {
 		// INV-LOTE-1 Todo lote entra a partir de carga do CD (§4.2 regra 1)
 		// INV-LOTE-2 A saída usa a ordem FEFO; lote VENCIDO, EM_QUARENTENA ou ESGOTADO não é vendido (§4.2 regra 2)
 		// INV-LOTE-3 Validade próxima = faltam 7 dias ou menos para a validade (D36)
-		// INV-LOTE-4 Baixa por perda exige motivo (§4.2 regra 7)
-		// INV-LOTE-5 Quantidade da baixa por perda não passa da quantidade do lote
+		// INV-LOTE-4 Baixa por perda exige motivo (§4.2 regra 7): "O motivo da baixa por perda é obrigatório"
+		// INV-LOTE-5 Quantidade da baixa por perda não passa da quantidade do lote: "A quantidade da baixa não pode ser maior que a quantidade do lote"
 		// INV-LOTE-6 No cadastro, a quantidade é maior que zero: "A quantidade do lote deve ser maior que zero"
 		// INV-LOTE-7 No cadastro, a validade não é anterior a hoje: "A validade do lote não pode estar no passado"
 		// INV-LOTE-8 Número do lote é único por SKU: "Já existe um lote com este número para o SKU"
 		// INV-LOTE-9 Situação calculada: quantidade 0 → ESGOTADO; senão validade < hoje → VENCIDO; senão ATIVO (vence ao fim do dia da validade)
+		// INV-LOTE-10 Quantidade da baixa por perda é maior que zero: "A quantidade da baixa deve ser maior que zero"
+		// INV-LOTE-11 Quantidade contada no ajuste não é negativa: "A quantidade contada não pode ser negativa"
+		// INV-LOTE-12 Toda movimentação (ajuste ou baixa) fica registrada no lote, na ordem em que foi aplicada
+		// Lote inexistente: "Lote não encontrado"
 		/* Controle de Inventário (D44): ajuste e baixa por perda são comportamentos do Lote */
 		Entity Lote {
 			aggregateRoot
@@ -205,12 +219,13 @@ BoundedContext RastreabilidadeContext implements Rastreabilidade {
 			- SkuId sku
 			LocalDate validade
 			int quantidade
+			- List<@MovimentacaoDeLote> movimentacoes   /* INV-LOTE-12 */
 			/* ATIVO, VENCIDO e ESGOTADO são calculados (INV-LOTE-9); EM_QUARENTENA, DEVOLVIDO e DESCARTADO chegam com Recall e Inventário */
 			def SituacaoLote situacao(LocalDate hoje);
 			def boolean ativo(LocalDate hoje);   /* situacao(hoje) == ATIVO; usado pela OrdemDeSaida */
 			def void darBaixa(int quantidade);
-			def void ajustarQuantidade(int quantidadeContada);
-			def void baixarPorPerda(int quantidade, @MotivoPerda motivo);
+			def void ajustarQuantidade(int quantidadeContada);   /* delega a AjusteDeInventario.aplicar */
+			def void baixarPorPerda(int quantidade, @MotivoPerda motivo);   /* delega a BaixaPorPerda.aplicar */
 			def void colocarEmQuarentena();
 			def void retirarDaQuarentena();
 			def boolean disponivelParaVenda(LocalDate hoje);
@@ -236,10 +251,27 @@ BoundedContext RastreabilidadeContext implements Rastreabilidade {
 			- List<@Lote> lotes
 		}
 
-		/* Gerenciar Lotes: cadastro manual (INV-LOTE-6..8) e ordem de saída FEFO, com o relógio injetado (D49) */
+		// Pattern: Template Method — aplicar(lote) é final: valida, muda a quantidade e se registra no lote;
+		// AjusteDeInventario e BaixaPorPerda só definem validar e novaQuantidade (Controle de Inventário)
+		abstract ValueObject MovimentacaoDeLote {
+			int quantidade
+			def void aplicar(@Lote lote);   /* final */
+		}
+		/* INV-LOTE-11; nova quantidade = quantidade contada */
+		ValueObject AjusteDeInventario extends @MovimentacaoDeLote {
+		}
+		/* INV-LOTE-4, 5, 10; nova quantidade = quantidade do lote - quantidade da baixa */
+		ValueObject BaixaPorPerda extends @MovimentacaoDeLote {
+			- MotivoPerda motivo
+		}
+
+		/* Gerenciar Lotes: cadastro manual (INV-LOTE-6..8) e ordem de saída FEFO, com o relógio injetado (D49).
+		   Controle de Inventário: ajuste e baixa por perda de um lote existente */
 		Service LoteServico {
 			@LoteId registrar(@SkuId sku, String numero, LocalDate validade, int quantidade);
 			@OrdemDeSaida ordemDeSaida(@SkuId sku);
+			void ajustarQuantidade(@LoteId lote, int quantidadeContada);
+			void baixarPorPerda(@LoteId lote, int quantidade, @MotivoPerda motivo);
 		}
 
 		DomainEvent ValidadeProxima {

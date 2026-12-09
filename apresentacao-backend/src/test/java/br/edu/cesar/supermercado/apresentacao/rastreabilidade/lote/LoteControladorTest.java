@@ -62,4 +62,40 @@ class LoteControladorTest {
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.mensagem").value("Já existe um lote com este número para o SKU"));
 	}
+
+	@Test
+	void ajustaEDaBaixaPorPerda() throws Exception {
+		var id = mvc.perform(post("/backend/lote/registrar").contentType(MediaType.APPLICATION_JSON).content("""
+				{"sku":"SKU-INV","numero":"L-INV","validade":"2026-11-30","quantidade":120}"""))
+				.andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+
+		mvc.perform(post("/backend/lote/{id}/ajustar-quantidade", id).contentType(MediaType.APPLICATION_JSON)
+				.content("""
+						{"quantidade":115}""")).andExpect(status().isOk());
+		mvc.perform(post("/backend/lote/{id}/baixar-por-perda", id).contentType(MediaType.APPLICATION_JSON)
+				.content("""
+						{"quantidade":5,"motivo":"AVARIA"}""")).andExpect(status().isOk());
+
+		mvc.perform(get("/backend/lote/pesquisa").param("sku", "SKU-INV")).andExpect(status().isOk())
+				.andExpect(jsonPath("$[0].quantidade").value(110)).andExpect(jsonPath("$[0].situacao").value("ATIVO"));
+
+		mvc.perform(get("/backend/lote/{id}/movimentacoes", id)).andExpect(status().isOk())
+				.andExpect(jsonPath("$.length()").value(2)).andExpect(jsonPath("$[0].tipo").value("AJUSTE"))
+				.andExpect(jsonPath("$[0].quantidade").value(115)).andExpect(jsonPath("$[1].tipo").value("BAIXA"))
+				.andExpect(jsonPath("$[1].motivo").value("AVARIA"));
+
+		mvc.perform(get("/backend/lote/baixa-por-perda")).andExpect(status().isOk())
+				.andExpect(jsonPath("$.motivos.length()").value(4));
+
+		mvc.perform(post("/backend/lote/{id}/baixar-por-perda", id).contentType(MediaType.APPLICATION_JSON)
+				.content("""
+						{"quantidade":111,"motivo":"FURTO"}""")).andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.mensagem")
+						.value("A quantidade da baixa não pode ser maior que a quantidade do lote"));
+
+		mvc.perform(post("/backend/lote/{id}/ajustar-quantidade", "inexistente").contentType(MediaType.APPLICATION_JSON)
+				.content("""
+						{"quantidade":1}""")).andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.mensagem").value("Lote não encontrado"));
+	}
 }

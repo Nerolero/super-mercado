@@ -10,7 +10,10 @@ import java.util.UUID;
 import br.edu.cesar.supermercado.dominio.compartilhado.LoteId;
 import br.edu.cesar.supermercado.dominio.compartilhado.SkuId;
 
-/** Gerenciar Lotes: cadastro manual (INV-LOTE-6..8) e ordem de saída FEFO, com o relógio injetado (D49). */
+/**
+ * Gerenciar Lotes: cadastro manual (INV-LOTE-6..8) e ordem de saída FEFO, com o relógio injetado (D49).
+ * Controle de Inventário: ajuste e baixa por perda de um lote existente.
+ */
 public class LoteServico {
 	private final LoteRepositorio repositorio;
 	private final Clock relogio;
@@ -43,6 +46,23 @@ public class LoteServico {
 	public OrdemDeSaida ordemDeSaida(SkuId sku) {
 		notNull(sku, "O SKU não pode ser nulo");
 		return new OrdemDeSaida(sku, repositorio.pesquisarPorSku(sku), hoje());
+	}
+
+	public void ajustarQuantidade(LoteId id, int quantidadeContada) {
+		var lote = obter(id);
+		lote.ajustarQuantidade(quantidadeContada);
+		repositorio.salvar(lote);
+	}
+
+	public void baixarPorPerda(LoteId id, int quantidade, MotivoPerda motivo) {
+		var lote = obter(id);
+		lote.baixarPorPerda(quantidade, motivo);
+		repositorio.salvar(lote);
+	}
+
+	private Lote obter(LoteId id) {
+		notNull(id, "O id do lote não pode ser nulo");
+		return repositorio.obter(id).orElseThrow(() -> new IllegalStateException("Lote não encontrado"));
 	}
 
 	private LocalDate hoje() {

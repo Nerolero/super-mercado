@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tags · Supermercado Cooperado</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body data-pagina="tags" data-titulo="Tags" data-caminho="Catálogo › Tags">
+
+<!-- Gerenciar Tags (William): lista, criação, edição e exclusão -->
+<section id="lista">
+	<div class="ph"><h2>Tags</h2><button class="btn p" id="nova">+ Nova tag</button></div>
+	<div class="tw"><table>
+		<thead><tr><th>Nome</th><th>Descrição</th><th>Tipo</th><th>Produtos</th></tr></thead>
+		<tbody id="tags"></tbody>
+	</table></div>
+	<p class="mu">Tags base são do sistema: não podem ser editadas nem apagadas. Uma tag usada por produto também não pode ser apagada.
+	As tags rotulam os produtos (tela Produtos) e entram nas condições das Regras EDR.</p>
+</section>
+
+<section id="edicao" hidden>
+	<form class="card" id="formulario">
+		<h3 id="f-titulo"></h3>
+		<label class="f"><span>Nome (não muda depois de criada)</span><input name="nome" placeholder="Ex.: ALTO_LUCRO" maxlength="30" required></label>
+		<label class="f"><span>Descrição</span><input name="descricao" placeholder="Ex.: Margem acima da média" maxlength="120" required></label>
+		<p class="mu" id="aviso-base" hidden>Tag base: só leitura.</p>
+		<div class="bar">
+			<button class="btn p" id="salvar">Salvar</button>
+			<button type="button" class="btn d" id="apagar" hidden>Apagar</button>
+			<button type="button" class="btn" id="cancelar">Cancelar</button>
+		</div>
+	</form>
+</section>
+
+<script src="js/api.js"></script>
+<script src="js/layout.js"></script>
+<script src="js/tags.js"></script>
+</body>
+</html>

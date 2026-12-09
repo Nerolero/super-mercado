@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Regras EDR · Supermercado Cooperado</title>
+<link rel="stylesheet" href="css/app.css">
+<style>#condicoes .bar{flex-wrap:nowrap}#condicoes .bar select,#condicoes .bar input{width:auto;flex:1;min-width:0}</style>
+</head>
+<body data-pagina="regras" data-titulo="Regras EDR" data-caminho="Motor EDR › Regras">
+
+<!-- Motor EDR / Regras (William): Gatilho → Condições → Consequência; teste da regra; avisos ao gerente -->
+<section id="lista">
+	<div class="ph"><h2>Regras EDR</h2><button class="btn p" id="nova">+ Nova regra</button></div>
+	<form class="bar" id="filtro">
+		<select id="f-situacao"><option value="">Situação</option><option value="ATIVA">Ativa</option><option value="INATIVA">Inativa</option></select>
+		<button class="btn">Pesquisar</button>
+	</form>
+	<div class="tw"><table>
+		<thead><tr><th>Nome</th><th>Quando (gatilho)</th><th>Se (condições)</th><th>Então (consequência)</th><th>Situação</th></tr></thead>
+		<tbody id="regras"></tbody>
+	</table></div>
+	<p class="mu">O Motor avalia as regras ativas a cada venda registrada no PDV. Todas as condições precisam ser verdadeiras (E).</p>
+
+	<div class="card">
+		<h3>Avisos ao gerente</h3>
+		<div class="tw"><table>
+			<thead><tr><th>Quando</th><th>Tipo</th><th>Aviso</th><th></th></tr></thead>
+			<tbody id="notificacoes"></tbody>
+		</table></div>
+	</div>
+</section>
+
+<section id="edicao" hidden>
+	<form class="card" id="formulario">
+		<h3 id="f-titulo"></h3>
+		<label class="f"><span>Nome</span><input name="nome" maxlength="80" placeholder="Ex.: Perecível acabando" required></label>
+		<label class="f"><span>Quando (gatilho)</span><select name="gatilho" required></select></label>
+		<div class="f"><span>Se (condições, todas verdadeiras)</span>
+			<div id="condicoes"></div>
+			<button type="button" class="btn" id="mais-condicao">+ Condição</button>
+		</div>
+		<label class="f"><span>Então (consequência)</span><select name="consequencia" required></select></label>
+		<div class="bar">
+			<button class="btn p">Salvar</button>
+			<button type="button" class="btn" id="desativar" hidden>Desativar</button>
+			<button type="button" class="btn" id="ativar" hidden>Ativar</button>
+			<button type="button" class="btn" id="cancelar">Cancelar</button>
+		</div>
+	</form>
+
+	<form class="card" id="teste" hidden>
+		<h3>Testar a regra</h3>
+		<p class="mu">Avalia a regra com um evento de exemplo, sem executar nada. Campos vazios usam os dados reais do produto e do lote.</p>
+		<div class="bar">
+			<select name="sku" required><option value="">Produto</option></select>
+			<select name="lote"><option value="">Lote (opcional)</option></select>
+		</div>
+		<div class="bar">
+			<input name="tags" placeholder="Tags (ex.: PERECIVEL)">
+			<input name="estoque" type="number" min="0" placeholder="Estoque disponível">
+			<input name="diasParaVencer" type="number" placeholder="Dias para vencer">
+			<button class="btn p">Testar</button>
+		</div>
+		<p id="resultado"></p>
+	</form>
+</section>
+
+<script src="js/api.js"></script>
+<script src="js/formato.js"></script>
+<script src="js/layout.js"></script>
+<script src="js/regras.js"></script>
+</body>
+</html>

@@ -31,7 +31,7 @@ Source: professor's slide "Trabalho em grupo". Tick items as they are delivered.
   - **Tactical** → aggregates, entities, VOs, services, repositories, events in `model/*.cml`
   - **Operational** → domain code mirroring the CML (lesson 5)
 - [ ] Clean architecture (dependency rule, see `architecture.md`)
-- [ ] **4 or more** of: Iterator, Decorator, Observer, Proxy, Strategy, Template Method — each one documented in the table below
+- [x] **4 or more** of: Iterator, Decorator, Observer, Proxy, Strategy, Template Method — each one documented in the table below
 - [ ] Persistence layer with object-relational mapping (JPA)
 - [ ] Web presentation layer
 
@@ -39,10 +39,10 @@ Source: professor's slide "Trabalho em grupo". Tick items as they are delivered.
 | Pattern | Class(es) | Feature | Why it fits |
 |---------|-----------|---------|-------------|
 | Observer | `EventoBarramento`, `EventoObservador` (`dominio-compartilhado`), `EventoBarramentoImpl` (infra); publishers `VendaServico`, `RecallServico`, `DevolucaoDeClienteServico`, `DevolucaoAoCdServico` (Tomás); observer `LoteServicoAplicacao` with `adicionar(this::tratarX)` (Luís) | PDV, Gerenciar Recall, Devoluções (Tomás) → Gerenciar Lotes (Luís) | Vendas, Recall and Devoluções change stock without knowing `Lote`: they publish an event and Rastreabilidade reacts (sale write-off, quarantine, discard, DC return, back to stock); new subscribers don't change the publisher |
-| Strategy | _William, to do_ | | |
+| Strategy | `Consequencia` (interface) + `NotificarGerente`, `SugerirPromocao`, `CriarSugestaoDeReposicao` (base `ConsequenciaComNotificacao`); context `RegraEdrServico` picks the strategy by `TipoConsequencia` (`dominio-motor-edr`, `regra`) | Motor EDR / Regras (William): `POST backend/regra-edr/{id}/testar` (`descrever`, no execution) and the `SellOutRegistrado` observer in `RegraEdrServicoAplicacao` (`executar`) | Each consequence is a separate algorithm behind one interface; the engine evaluates trigger and conditions the same way and swaps only the action, so a new consequence is one new class |
 | Template Method | `MovimentacaoDeLote` (abstract, `final aplicar(Lote)`) + `AjusteDeInventario`, `BaixaPorPerda`, `BaixaPorVenda`, `BaixaPorDevolucaoAoCd`, `RetornoDeCliente`, `Descarte` (`dominio-rastreabilidade`, `lote`) | Controle de Inventário (Luís); event reactions reuse it | Every inventory movement follows the same fixed skeleton (validate → change quantity → record itself in the lot); subclasses only supply `validar` and `novaQuantidade`, so no movement can skip validation or the record |
 | Iterator | `OrdemDeSaida` (Iterable) + `OrdemDeSaidaIterator` (`dominio-rastreabilidade`, `lote`) | Gerenciar Lotes (Luís): `GET backend/lote/ordem-de-saida`; PDV and Recall via `LoteParaVendaAdaptador`, `LoteDoSkuAdaptador` | Hides the FEFO ordering and the internal array of available lots; clients (app service, adapters, BDD) only use for-each |
-| Decorator / Proxy | _William, to do (`Preco`)_ | | |
+| Decorator | `Preco` (interface) → `PrecoBase` (SKU's `precoDeVenda` via port `ConsultaDePrecoDeVenda`) → `PrecoComPromocao` (wraps a `Preco`, applies one promotion); assembled by `PrecoServico.precoFinal(sku, lote, dia)` (`dominio-comercial`, `preco`); `PrecoFinalAdaptador` (aplicacao) answers the PDV's `ConsultaDePrecoFinal` | Gerenciar Promoções (William) → PDV (Tomás): `GET backend/promocao/preco-final`, sale items | Discounts stack in layers (SKU promo, then lot promo, HALF_UP to cents each layer, D91) without subclasses for each combination; the PDV only sees `Preco` |
 
 ## Features
 | Member | Feature | Complexity | Writes data? | CML | .feature | Domain | JPA | Web | Pattern |
@@ -51,4 +51,7 @@ Source: professor's slide "Trabalho em grupo". Tick items as they are delivered.
 | Luís | Controle de Inventário — DONE | Low | Yes (`POST backend/lote/{id}/ajustar-quantidade`, `{id}/baixar-por-perda`) | [x] | [x] `controle_de_inventario.feature` (10 scenarios) | [x] | [x] `V101__MOVIMENTACAO_LOTE.sql` | [x] `lotes.html` (detail) | Template Method |
 | Luís | Gerenciar Produtos — DONE | Low | Yes (`POST backend/sku/cadastrar`, `{id}/salvar`, `{id}/inativar`, `{id}/reativar`) | [x] | [x] `gerenciar_produtos.feature` (12 scenarios / 22 examples) | [x] | [x] `V102__CATEGORIA.sql`, `V103__SKU.sql` | [x] `produtos.html` | — (none of the group's 4) |
 | Luís + Tomás | Integração Lote ↔ Vendas/Recall/Devoluções (D81–D84) — DONE | — | Yes (events change stock and situação) | [x] INV-LOTE-13..17 | [x] `situacao_do_lote.feature` (12 scenarios); `IntegracaoDoLoteTest` (3) | [x] | [x] `V104__SITUACAO_LOTE.sql` | [x] `lotes.html` (situação, movements) | Observer, Template Method, Iterator |
+| William | Gerenciar Tags — DONE | Low | Yes (`POST backend/tag/criacao`, `{id}/salvar`, `{id}/apagar`) | [ ] CML out of date | [x] `gerenciar_tags.feature` (10 scenarios) | [x] | [x] `V200__TAG.sql` | [x] `tags.html` | — |
+| William | Gerenciar Promoções — DONE | Low | Yes (`POST backend/promocao/criacao`, `{id}/salvar`, `{id}/encerrar`) | [ ] CML out of date | [x] `gerenciar_promocoes.feature` (19 scenarios/examples) | [x] | [x] `V201__PROMOCAO.sql` | [x] `promocoes.html` | Decorator |
+| William | Motor EDR / Regras — DONE | Medium | Yes (`POST backend/regra-edr/criacao`, `{id}/salvar`, `{id}/ativar`, `{id}/desativar`, `{id}/testar`) | [ ] CML out of date | [x] `gerenciar_regras.feature` (16 scenarios/examples) | [x] | [x] `V202__MOTOR_EDR.sql` | [x] `regras.html` | Strategy (+ Observer of `SellOutRegistrado`) |
 | | | | | | | | | | |

@@ -24,13 +24,23 @@
 
 <!-- Protótipo p08: detalhe do lote -->
 <section id="detalhe" hidden>
-	<div class="ph"><h3 id="d-titulo"></h3><button class="btn" id="fechar">Voltar</button></div>
+	<div class="ph"><h3 id="d-titulo"></h3><div>
+		<button class="btn" id="ajustar">Ajustar quantidade</button>
+		<button class="btn d" id="baixar">Registrar baixa por perda</button>
+		<button class="btn" id="fechar">Voltar</button>
+	</div></div>
 	<div class="grid">
 		<div class="card"><small>Quantidade</small><b class="n" id="d-quantidade"></b></div>
 		<div class="card"><small>Validade</small><b class="n" id="d-validade"></b></div>
 		<div class="card"><small>Ordem de saída (FEFO)</small><b class="n" id="d-ordem"></b></div>
 		<div class="card"><small>SKU</small><b class="n" id="d-sku"></b></div>
 	</div>
+	<!-- Controle de Inventário: movimentações registradas no lote, na ordem em que foram aplicadas -->
+	<h4>Movimentações</h4>
+	<div class="tw"><table>
+		<thead><tr><th>#</th><th>Tipo</th><th>Quantidade</th><th>Motivo</th></tr></thead>
+		<tbody id="movimentacoes"></tbody>
+	</table></div>
 </section>
 
 <!-- Cadastro manual do lote -->
@@ -41,7 +51,24 @@
 		<label class="f"><span>Número do lote</span><input name="numero" required></label>
 		<label class="f"><span>Validade</span><input name="validade" type="date" required></label>
 		<label class="f"><span>Quantidade</span><input name="quantidade" type="number" step="1" required></label>
-		<div class="bar"><button class="btn p">Cadastrar</button><button type="button" class="btn" id="cancelar">Cancelar</button></div>
+		<div class="bar"><button class="btn p">Cadastrar</button><button type="button" class="btn cancelar">Cancelar</button></div>
+	</form>
+
+	<!-- Controle de Inventário: ajuste após a contagem -->
+	<form class="card" id="f-ajuste" hidden>
+		<h3>Ajustar quantidade</h3>
+		<p class="mu">Informe a quantidade contada do lote. Com quantidade 0 o lote fica esgotado.</p>
+		<label class="f"><span>Quantidade contada</span><input name="quantidade" type="number" step="1" required></label>
+		<div class="bar"><button class="btn p">Ajustar</button><button type="button" class="btn cancelar">Cancelar</button></div>
+	</form>
+
+	<!-- Controle de Inventário: baixa por perda (protótipo m-desc) -->
+	<form class="card" id="f-baixa" hidden>
+		<h3>Registrar baixa por perda</h3>
+		<label class="f"><span>Quantidade</span><input name="quantidade" type="number" step="1" required>
+			<small class="mu">A baixa não pode ser maior que a quantidade do lote.</small></label>
+		<label class="f"><span>Motivo</span><select name="motivo"><option value="">Selecione</option></select></label>
+		<div class="bar"><button class="btn d">Registrar</button><button type="button" class="btn cancelar">Cancelar</button></div>
 	</form>
 </div>
 

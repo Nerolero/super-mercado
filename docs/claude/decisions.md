@@ -51,3 +51,4 @@ Format: `D<n> [OPEN|DONE] topic — answer (source)`. OPEN = ask the user before
 - D42 [DONE] Lot number unique per SKU — "Já existe um lote com este número para o SKU" + SQL UNIQUE(NUMERO, SKU_ID) (Luís, 2026-12-08; decisoes D71)
 - D43 [DONE] FEFO tie (same validade) → ascending lot number (Luís, 2026-12-08; decisoes D72)
 - D44 [DONE] Flyway migration numbers per member: Luís uses V100–V199 (group convention); Lote migration is `V100__LOTE.sql` (Luís, 2026-12-08; decisoes D73)
+- D45 [DONE] Inventory movements — `MovimentacaoDeLote` stores tipo + quantidade + motivo (baixa only), recorded in the Lote in order (`MOVIMENTACAO_LOTE`, V101); baixa ≤ 0 rejected "A quantidade da baixa deve ser maior que zero"; lot detail lists movements (Luís, 2026-12-08; decisoes D74)

@@ -40,7 +40,7 @@ Source: professor's slide "Trabalho em grupo". Tick items as they are delivered.
 |---------|-----------|---------|-------------|
 | Observer | | | |
 | Strategy | | | |
-| Template Method | | | |
+| Template Method | `MovimentacaoDeLote` (abstract, `final aplicar(Lote)`) + `AjusteDeInventario`, `BaixaPorPerda` (`dominio-rastreabilidade`, `lote`) | Controle de Inventário (Luís) | Every inventory movement follows the same fixed skeleton (validate → change quantity → record itself in the lot); subclasses only supply `validar` and `novaQuantidade`, so no movement can skip validation or the record |
 | Iterator | `OrdemDeSaida` (Iterable) + `OrdemDeSaidaIterator` (`dominio-rastreabilidade`, `lote`) | Gerenciar Lotes (Luís) | Hides the FEFO ordering and the internal array of active lots; clients (app service, BDD, later the PDV) only use for-each |
 | Decorator / Proxy | | | |
 
@@ -48,4 +48,5 @@ Source: professor's slide "Trabalho em grupo". Tick items as they are delivered.
 | Member | Feature | Complexity | Writes data? | CML | .feature | Domain | JPA | Web | Pattern |
 |--------|---------|------------|--------------|-----|----------|--------|-----|-----|---------|
 | Luís | Gerenciar Lotes | Medium | Yes (`POST backend/lote/registrar`) | [x] | [x] `gerenciar_lotes.feature` (13 scenarios) | [x] | [x] `V100__LOTE.sql` | [x] `lotes.html` | Iterator |
+| Luís | Controle de Inventário | Low | Yes (`POST backend/lote/{id}/ajustar-quantidade`, `{id}/baixar-por-perda`) | [x] | [x] `controle_de_inventario.feature` (10 scenarios) | [x] | [x] `V101__MOVIMENTACAO_LOTE.sql` | [x] `lotes.html` (detail) | Template Method |
 | | | | | | | | | | |

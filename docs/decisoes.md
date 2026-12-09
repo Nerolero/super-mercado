@@ -65,3 +65,4 @@ Registro das decisões do grupo (plano de trabalho, tarefas 0.1, 0.4 e 1.3). Uma
 | D71 | Número do lote é único por SKU: "Já existe um lote com este número para o SKU" (também `UNIQUE(NUMERO, SKU_ID)` no banco). | Decidido | Luís, 08/12/2026 |
 | D72 | Ordem FEFO com a mesma validade: menor número do lote primeiro. | Decidido | Luís, 08/12/2026 |
 | D73 | Numeração das migrações Flyway por integrante (convenção do grupo): Luís usa V100–V199; a migração do Lote é `V100__LOTE.sql`. | Decidido | Luís, 08/12/2026 |
+| D74 | Controle de Inventário: cada movimentação (ajuste ou baixa) guarda tipo, quantidade e motivo (só na baixa) e fica registrada no lote, na ordem (tabela `MOVIMENTACAO_LOTE`, `V101`). Baixa com quantidade 0 ou negativa é recusada ("A quantidade da baixa deve ser maior que zero"). O detalhe do lote lista as movimentações. | Decidido | Luís, 08/12/2026 |

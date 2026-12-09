@@ -1,5 +1,7 @@
 package br.edu.cesar.supermercado.infraestrutura.persistencia.jpa;
 
+import java.util.ArrayList;
+
 import org.modelmapper.AbstractConverter;
 import org.modelmapper.ModelMapper;
 import org.modelmapper.config.Configuration.AccessLevel;
@@ -7,7 +9,11 @@ import org.springframework.stereotype.Component;
 
 import br.edu.cesar.supermercado.dominio.compartilhado.LoteId;
 import br.edu.cesar.supermercado.dominio.compartilhado.SkuId;
+import br.edu.cesar.supermercado.dominio.rastreabilidade.lote.AjusteDeInventario;
+import br.edu.cesar.supermercado.dominio.rastreabilidade.lote.BaixaPorPerda;
 import br.edu.cesar.supermercado.dominio.rastreabilidade.lote.Lote;
+import br.edu.cesar.supermercado.dominio.rastreabilidade.lote.MotivoPerda;
+import br.edu.cesar.supermercado.dominio.rastreabilidade.lote.MovimentacaoDeLote;
 
 /** Converte entre o modelo de domínio e o modelo de persistência (L10). Jpa → domínio passa pelo construtor. */
 @Component
@@ -18,8 +24,9 @@ class JpaMapeador extends ModelMapper {
 		addConverter(new AbstractConverter<LoteJpa, Lote>() {
 			@Override
 			protected Lote convert(LoteJpa source) {
+				var movimentacoes = source.movimentacoes.stream().map(m -> movimentacao(m)).toList();
 				return new Lote(new LoteId(source.id), source.numero, new SkuId(source.sku), source.validade,
-						source.quantidade);
+						source.quantidade, movimentacoes);
 			}
 		});
 		addConverter(new AbstractConverter<Lote, LoteJpa>() {
@@ -31,9 +38,31 @@ class JpaMapeador extends ModelMapper {
 				jpa.sku = source.getSku().getValor();
 				jpa.validade = source.getValidade();
 				jpa.quantidade = source.getQuantidade();
+				jpa.movimentacoes = new ArrayList<>(source.getMovimentacoes().stream().map(m -> movimentacao(m)).toList());
 				return jpa;
 			}
 		});
+	}
+
+	private static MovimentacaoDeLote movimentacao(MovimentacaoDeLoteJpa jpa) {
+		return switch (jpa.tipo) {
+			case "AJUSTE" -> new AjusteDeInventario(jpa.quantidade);
+			case "BAIXA" -> new BaixaPorPerda(jpa.quantidade, MotivoPerda.valueOf(jpa.motivo));
+			default -> throw new IllegalStateException("Tipo de movimentação desconhecido: " + jpa.tipo);
+		};
+	}
+
+	private static MovimentacaoDeLoteJpa movimentacao(MovimentacaoDeLote movimentacao) {
+		var jpa = new MovimentacaoDeLoteJpa();
+		jpa.quantidade = movimentacao.getQuantidade();
+		switch (movimentacao) {
+			case AjusteDeInventario a -> jpa.tipo = "AJUSTE";
+			case BaixaPorPerda b -> {
+				jpa.tipo = "BAIXA";
+				jpa.motivo = b.getMotivo().name();
+			}
+		}
+		return jpa;
 	}
 
 	@Override

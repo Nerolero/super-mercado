@@ -1,6 +1,7 @@
 package br.edu.cesar.supermercado.infraestrutura.persistencia.jpa;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -8,16 +9,23 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import br.edu.cesar.supermercado.aplicacao.rastreabilidade.lote.LoteRepositorioAplicacao;
 import br.edu.cesar.supermercado.aplicacao.rastreabilidade.lote.LoteResumo;
+import br.edu.cesar.supermercado.aplicacao.rastreabilidade.lote.MovimentacaoDeLoteResumo;
 import br.edu.cesar.supermercado.dominio.compartilhado.LoteId;
 import br.edu.cesar.supermercado.dominio.compartilhado.SkuId;
 import br.edu.cesar.supermercado.dominio.rastreabilidade.lote.Lote;
 import br.edu.cesar.supermercado.dominio.rastreabilidade.lote.LoteRepositorio;
+import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Embeddable;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OrderColumn;
 import jakarta.persistence.Table;
 
 @Entity
@@ -30,6 +38,19 @@ class LoteJpa {
 	String sku;
 	LocalDate validade;
 	int quantidade;
+	// INV-LOTE-12: movimentações de inventário, na ordem em que foram aplicadas
+	@ElementCollection
+	@CollectionTable(name = "MOVIMENTACAO_LOTE", joinColumns = @JoinColumn(name = "LOTE_ID"))
+	@OrderColumn(name = "ORDEM")
+	List<MovimentacaoDeLoteJpa> movimentacoes = new ArrayList<>();
+}
+
+/** Movimentação (VO) do lote: AJUSTE ou BAIXA; motivo só na baixa. */
+@Embeddable
+class MovimentacaoDeLoteJpa {
+	String tipo;
+	int quantidade;
+	String motivo;
 }
 
 interface LoteJpaRepository extends JpaRepository<LoteJpa, String> {
@@ -47,6 +68,13 @@ interface LoteJpaRepository extends JpaRepository<LoteJpa, String> {
 			 WHERE l.sku = :sku
 			 ORDER BY l.validade, l.numero""")
 	List<LoteResumo> pesquisarResumos(String sku, LocalDate hoje);
+
+	@Query("""
+			SELECT m.tipo AS tipo, m.quantidade AS quantidade, m.motivo AS motivo
+			  FROM LoteJpa l JOIN l.movimentacoes m
+			 WHERE l.id = :lote
+			 ORDER BY INDEX(m)""")
+	List<MovimentacaoDeLoteResumo> pesquisarMovimentacoes(String lote);
 }
 
 @Repository
@@ -62,7 +90,9 @@ class LoteRepositorioImpl implements LoteRepositorio, LoteRepositorioAplicacao {
 		repositorio.save(mapeador.map(lote, LoteJpa.class));
 	}
 
+	// L8: o mapeamento percorre a coleção lazy de movimentações
 	@Override
+	@Transactional(readOnly = true)
 	public Optional<Lote> obter(LoteId id) {
 		return repositorio.findById(id.getValor()).map(jpa -> mapeador.map(jpa, Lote.class));
 	}
@@ -73,6 +103,7 @@ class LoteRepositorioImpl implements LoteRepositorio, LoteRepositorioAplicacao {
 	}
 
 	@Override
+	@Transactional(readOnly = true)
 	public List<Lote> pesquisarPorSku(SkuId sku) {
 		return repositorio.findBySku(sku.getValor()).stream().map(jpa -> mapeador.map(jpa, Lote.class)).toList();
 	}
@@ -80,5 +111,10 @@ class LoteRepositorioImpl implements LoteRepositorio, LoteRepositorioAplicacao {
 	@Override
 	public List<LoteResumo> pesquisarResumos(String sku, LocalDate hoje) {
 		return repositorio.pesquisarResumos(sku, hoje);
+	}
+
+	@Override
+	public List<MovimentacaoDeLoteResumo> pesquisarMovimentacoes(String lote) {
+		return repositorio.pesquisarMovimentacoes(lote);
 	}
 }

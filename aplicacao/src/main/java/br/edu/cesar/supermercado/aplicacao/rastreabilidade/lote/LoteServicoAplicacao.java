@@ -14,6 +14,7 @@ import br.edu.cesar.supermercado.dominio.compartilhado.LoteId;
 import br.edu.cesar.supermercado.dominio.compartilhado.SkuId;
 import br.edu.cesar.supermercado.dominio.rastreabilidade.lote.Lote;
 import br.edu.cesar.supermercado.dominio.rastreabilidade.lote.LoteServico;
+import br.edu.cesar.supermercado.dominio.rastreabilidade.lote.MotivoPerda;
 import br.edu.cesar.supermercado.dominio.rastreabilidade.lote.SituacaoLote;
 
 public class LoteServicoAplicacao {
@@ -33,6 +34,21 @@ public class LoteServicoAplicacao {
 	@Transactional
 	public LoteId registrar(SkuId sku, String numero, LocalDate validade, int quantidade) {
 		return loteServico.registrar(sku, numero, validade, quantidade);
+	}
+
+	@Transactional
+	public void ajustarQuantidade(LoteId lote, int quantidadeContada) {
+		loteServico.ajustarQuantidade(lote, quantidadeContada);
+	}
+
+	@Transactional
+	public void baixarPorPerda(LoteId lote, int quantidade, MotivoPerda motivo) {
+		loteServico.baixarPorPerda(lote, quantidade, motivo);
+	}
+
+	public List<MovimentacaoDeLoteResumo> pesquisarMovimentacoes(String lote) {
+		notBlank(lote, "O id do lote não pode ser vazio");
+		return repositorio.pesquisarMovimentacoes(lote);
 	}
 
 	public List<LoteResumo> pesquisarResumos(String sku) {

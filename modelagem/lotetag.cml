@@ -191,12 +191,16 @@ BoundedContext RastreabilidadeContext implements Rastreabilidade {
 		// INV-LOTE-1 Todo lote entra a partir de carga do CD (§4.2 regra 1)
 		// INV-LOTE-2 A saída usa a ordem FEFO; lote VENCIDO, EM_QUARENTENA ou ESGOTADO não é vendido (§4.2 regra 2)
 		// INV-LOTE-3 Validade próxima = faltam 7 dias ou menos para a validade (D36)
-		// INV-LOTE-4 Baixa por perda exige motivo (§4.2 regra 7)
-		// INV-LOTE-5 Quantidade da baixa por perda não passa da quantidade do lote
+		// INV-LOTE-4 Baixa por perda exige motivo (§4.2 regra 7): "O motivo da baixa por perda é obrigatório"
+		// INV-LOTE-5 Quantidade da baixa por perda não passa da quantidade do lote: "A quantidade da baixa não pode ser maior que a quantidade do lote"
 		// INV-LOTE-6 No cadastro, a quantidade é maior que zero: "A quantidade do lote deve ser maior que zero"
 		// INV-LOTE-7 No cadastro, a validade não é anterior a hoje: "A validade do lote não pode estar no passado"
 		// INV-LOTE-8 Número do lote é único por SKU: "Já existe um lote com este número para o SKU"
 		// INV-LOTE-9 Situação calculada: quantidade 0 → ESGOTADO; senão validade < hoje → VENCIDO; senão ATIVO (vence ao fim do dia da validade)
+		// INV-LOTE-10 Quantidade da baixa por perda é maior que zero: "A quantidade da baixa deve ser maior que zero"
+		// INV-LOTE-11 Quantidade contada no ajuste não é negativa: "A quantidade contada não pode ser negativa"
+		// INV-LOTE-12 Toda movimentação (ajuste ou baixa) fica registrada no lote, na ordem em que foi aplicada
+		// Lote inexistente: "Lote não encontrado"
 		/* Controle de Inventário (D44): ajuste e baixa por perda são comportamentos do Lote */
 		Entity Lote {
 			aggregateRoot
@@ -205,12 +209,13 @@ BoundedContext RastreabilidadeContext implements Rastreabilidade {
 			- SkuId sku
 			LocalDate validade
 			int quantidade
+			- List<@MovimentacaoDeLote> movimentacoes   /* INV-LOTE-12 */
 			/* ATIVO, VENCIDO e ESGOTADO são calculados (INV-LOTE-9); EM_QUARENTENA, DEVOLVIDO e DESCARTADO chegam com Recall e Inventário */
 			def SituacaoLote situacao(LocalDate hoje);
 			def boolean ativo(LocalDate hoje);   /* situacao(hoje) == ATIVO; usado pela OrdemDeSaida */
 			def void darBaixa(int quantidade);
-			def void ajustarQuantidade(int quantidadeContada);
-			def void baixarPorPerda(int quantidade, @MotivoPerda motivo);
+			def void ajustarQuantidade(int quantidadeContada);   /* delega a AjusteDeInventario.aplicar */
+			def void baixarPorPerda(int quantidade, @MotivoPerda motivo);   /* delega a BaixaPorPerda.aplicar */
 			def void colocarEmQuarentena();
 			def void retirarDaQuarentena();
 			def boolean disponivelParaVenda(LocalDate hoje);
@@ -236,10 +241,27 @@ BoundedContext RastreabilidadeContext implements Rastreabilidade {
 			- List<@Lote> lotes
 		}
 
-		/* Gerenciar Lotes: cadastro manual (INV-LOTE-6..8) e ordem de saída FEFO, com o relógio injetado (D49) */
+		// Pattern: Template Method — aplicar(lote) é final: valida, muda a quantidade e se registra no lote;
+		// AjusteDeInventario e BaixaPorPerda só definem validar e novaQuantidade (Controle de Inventário)
+		abstract ValueObject MovimentacaoDeLote {
+			int quantidade
+			def void aplicar(@Lote lote);   /* final */
+		}
+		/* INV-LOTE-11; nova quantidade = quantidade contada */
+		ValueObject AjusteDeInventario extends @MovimentacaoDeLote {
+		}
+		/* INV-LOTE-4, 5, 10; nova quantidade = quantidade do lote - quantidade da baixa */
+		ValueObject BaixaPorPerda extends @MovimentacaoDeLote {
+			- MotivoPerda motivo
+		}
+
+		/* Gerenciar Lotes: cadastro manual (INV-LOTE-6..8) e ordem de saída FEFO, com o relógio injetado (D49).
+		   Controle de Inventário: ajuste e baixa por perda de um lote existente */
 		Service LoteServico {
 			@LoteId registrar(@SkuId sku, String numero, LocalDate validade, int quantidade);
 			@OrdemDeSaida ordemDeSaida(@SkuId sku);
+			void ajustarQuantidade(@LoteId lote, int quantidadeContada);
+			void baixarPorPerda(@LoteId lote, int quantidade, @MotivoPerda motivo);
 		}
 
 		DomainEvent ValidadeProxima {

@@ -74,3 +74,4 @@ Format: `D<n> [OPEN|DONE] topic — answer (source)`. OPEN = ask the user before
 - D65 [DONE] Event reactions recorded as movements (Template Method subclasses): VENDA, DEVOLUCAO_AO_CD, RETORNO_DE_CLIENTE, DESCARTE (Luís, 2026-12-08; decisoes D82)
 - D66 [DONE] Transactions — Lote observers run in the publisher's transaction (sync bus, `this::` bypasses Spring's proxy), so Tomás's Venda/Recall/Devolucoes command methods got Spring's `@Transactional` (Luís, 2026-12-08; decisoes D83) — replaces the "no @Transactional" part of D56
 - D67 [DONE] One `Gtin` in `dominio-compartilhado` (GS1 check digit) for Catálogo and PDV; Vendas copy deleted; sample GTINs fixed (Luís, 2026-12-08; decisoes D84)
+- D68 [DONE] Lot registration requires an existing ATIVO SKU ("SKU não encontrado" / "SKU inativo"): `LoteServicoAplicacao` checks port `ConsultaDeSkuExistente` (aplicacao), implemented in infraestrutura over `SkuRepositorio` (INV-LOTE-18) (Luís, 2026-12-09; decisoes D85)

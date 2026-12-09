@@ -5,6 +5,7 @@ import java.time.Clock;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import br.edu.cesar.supermercado.aplicacao.rastreabilidade.lote.ConsultaDeSkuExistente;
 import br.edu.cesar.supermercado.aplicacao.rastreabilidade.lote.LoteDoSkuAdaptador;
 import br.edu.cesar.supermercado.aplicacao.rastreabilidade.lote.LoteParaDevolucaoAdaptador;
 import br.edu.cesar.supermercado.aplicacao.rastreabilidade.lote.LoteParaVendaAdaptador;
@@ -31,8 +32,8 @@ class RastreabilidadeConfiguracao {
 
 	@Bean
 	LoteServicoAplicacao loteServicoAplicacao(LoteServico loteServico, LoteRepositorioAplicacao repositorio,
-			Clock relogio, EventoBarramento barramento) {
-		return new LoteServicoAplicacao(loteServico, repositorio, relogio, barramento);
+			Clock relogio, EventoBarramento barramento, ConsultaDeSkuExistente skus) {
+		return new LoteServicoAplicacao(loteServico, repositorio, relogio, barramento, skus);
 	}
 
 	// Portas de Vendas, Recall e Devoluções (Tomás) implementadas sobre o Lote (D81)

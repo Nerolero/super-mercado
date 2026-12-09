@@ -36,37 +36,66 @@ class LoteControladorTest {
 	@Autowired
 	MockMvc mvc;
 
+	private void cadastrarSku(String gtin) throws Exception {
+		mvc.perform(post("/backend/sku/cadastrar").contentType(MediaType.APPLICATION_JSON).content("""
+				{"gtin":"%s","descricao":"Produto %s","ncm":"04011010","unidadeDeMedida":"UN",\
+				"categoria":"LATICINIOS","tags":[],"precoDeVenda":4.00}""".formatted(gtin, gtin)))
+				.andExpect(status().isOk());
+	}
+
+	private void recusarRegistro(String sku, String mensagem) throws Exception {
+		mvc.perform(post("/backend/lote/registrar").contentType(MediaType.APPLICATION_JSON).content("""
+				{"sku":"%s","numero":"L-X","validade":"2026-11-30","quantidade":5}""".formatted(sku)))
+				.andExpect(status().isBadRequest()).andExpect(jsonPath("$.mensagem").value(mensagem));
+		mvc.perform(get("/backend/lote/pesquisa").param("sku", sku)).andExpect(jsonPath("$").isEmpty());
+	}
+
+	@Test
+	void recusaLoteDeSkuNaoCadastrado() throws Exception {
+		recusarRegistro("7890000000130", "SKU não encontrado");
+	}
+
+	@Test
+	void recusaLoteDeSkuInativo() throws Exception {
+		cadastrarSku("7890000000123");
+		mvc.perform(post("/backend/sku/7890000000123/inativar")).andExpect(status().isOk());
+
+		recusarRegistro("7890000000123", "SKU inativo");
+	}
+
 	private void registrar(String numero, String validade, int quantidade) throws Exception {
 		mvc.perform(post("/backend/lote/registrar").contentType(MediaType.APPLICATION_JSON).content("""
-				{"sku":"SKU-REST","numero":"%s","validade":"%s","quantidade":%d}""".formatted(numero, validade,
+				{"sku":"7890000000109","numero":"%s","validade":"%s","quantidade":%d}""".formatted(numero, validade,
 				quantidade))).andExpect(status().isOk());
 	}
 
 	@Test
 	void registraPesquisaEOrdenaPorFefo() throws Exception {
+		cadastrarSku("7890000000109");
 		registrar("L-B", "2026-11-25", 60);
 		registrar("L-A", "2026-11-21", 120);
 		registrar("L-C", "2026-11-21", 72);
 
-		mvc.perform(get("/backend/lote/pesquisa").param("sku", "SKU-REST")).andExpect(status().isOk())
+		mvc.perform(get("/backend/lote/pesquisa").param("sku", "7890000000109")).andExpect(status().isOk())
 				.andExpect(jsonPath("$.length()").value(3)).andExpect(jsonPath("$[0].numero").value("L-A"))
 				.andExpect(jsonPath("$[0].situacao").value("ATIVO"));
 
-		mvc.perform(get("/backend/lote/ordem-de-saida").param("sku", "SKU-REST")).andExpect(status().isOk())
+		mvc.perform(get("/backend/lote/ordem-de-saida").param("sku", "7890000000109")).andExpect(status().isOk())
 				.andExpect(jsonPath("$[0].numero").value("L-A")).andExpect(jsonPath("$[1].numero").value("L-C"))
 				.andExpect(jsonPath("$[2].numero").value("L-B")).andExpect(jsonPath("$[0].lote").doesNotExist());
 
 		mvc.perform(post("/backend/lote/registrar").contentType(MediaType.APPLICATION_JSON)
 				.content("""
-						{"sku":"SKU-REST","numero":"L-A","validade":"2026-11-30","quantidade":5}"""))
+						{"sku":"7890000000109","numero":"L-A","validade":"2026-11-30","quantidade":5}"""))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.mensagem").value("Já existe um lote com este número para o SKU"));
 	}
 
 	@Test
 	void ajustaEDaBaixaPorPerda() throws Exception {
+		cadastrarSku("7890000000116");
 		var id = mvc.perform(post("/backend/lote/registrar").contentType(MediaType.APPLICATION_JSON).content("""
-				{"sku":"SKU-INV","numero":"L-INV","validade":"2026-11-30","quantidade":120}"""))
+				{"sku":"7890000000116","numero":"L-INV","validade":"2026-11-30","quantidade":120}"""))
 				.andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
 
 		mvc.perform(post("/backend/lote/{id}/ajustar-quantidade", id).contentType(MediaType.APPLICATION_JSON)
@@ -76,7 +105,7 @@ class LoteControladorTest {
 				.content("""
 						{"quantidade":5,"motivo":"AVARIA"}""")).andExpect(status().isOk());
 
-		mvc.perform(get("/backend/lote/pesquisa").param("sku", "SKU-INV")).andExpect(status().isOk())
+		mvc.perform(get("/backend/lote/pesquisa").param("sku", "7890000000116")).andExpect(status().isOk())
 				.andExpect(jsonPath("$[0].quantidade").value(110)).andExpect(jsonPath("$[0].situacao").value("ATIVO"));
 
 		mvc.perform(get("/backend/lote/{id}/movimentacoes", id)).andExpect(status().isOk())

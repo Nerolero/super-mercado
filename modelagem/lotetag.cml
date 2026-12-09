@@ -215,6 +215,7 @@ BoundedContext RastreabilidadeContext implements Rastreabilidade {
 		// INV-LOTE-15 Recall encerrado com DESTRUICAO descarta o lote em quarentena (quantidade 0, DESCARTADO): "Só lote em quarentena é descartado"; com DEVOLUCAO_AO_CD o lote continua em quarentena (D60)
 		// INV-LOTE-16 Devolução ao CD enviada tira as unidades do lote; ao chegar a zero o lote fica DEVOLVIDO (D60)
 		// INV-LOTE-17 Devolução de cliente com destinação RETORNAR_AO_ESTOQUE devolve as unidades ao lote; AVARIA não muda o lote (D60)
+		// INV-LOTE-18 No cadastro, o SKU existe e está ATIVO (checado no LoteServicoAplicacao pela porta ConsultaDeSkuExistente): "SKU não encontrado", "SKU inativo" (D85)
 		// Lote inexistente: "Lote não encontrado"
 		/* Controle de Inventário (D44): ajuste e baixa por perda são comportamentos do Lote */
 		Entity Lote {

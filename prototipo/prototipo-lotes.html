@@ -160,39 +160,6 @@ p13:['Central de notificações','Notificações','p13',['Marcar todas como lida
 ${pane(0,NT+NF+NC+NV+NR)}${pane(1,NV+NR)}${pane(2,NV)}${pane(3,NT)}${pane(4,NC)}${pane(5,NF)}${pane(6,NR)}
 ${note('Estado vazio de qualquer aba: “Nenhuma notificação”.')}`],
 
-/* ---------- Estoque: compras e fornecedores ---------- */
-c01:['Compras','Estoque › Compras','c01',['+ Nova compra','c02'],`${tabs(['Pendentes (2)','Recebidas (4)','Canceladas (1)'])}
-${bar('<input placeholder="Nº da compra ou fornecedor">',`<select><option>Fornecedor</option><option>${FB}</option><option>${GS}</option><option>${FS}</option></select>`,'<input placeholder="Período de entrega">')}
-${pane(0,T(['Compra','Fornecedor','Itens','Custo total','Entrega prevista','Status',''],[['p12','','C-005',FB,'3','R$ 859,00','18/11/2026 09:00',st.pe,'<span class="mu">Conferir ›</span>'],['c03','','C-006',GS,'2','R$ 3.120,00','20/11/2026 14:00',st.pe,'<span class="mu">Ver ›</span>']]))}
-${pane(1,T(['Compra','Fornecedor','Itens','Custo total','Recebida em','Status'],[['','','C-004',FB,'4','R$ 1.704,00','11/11/2026',st.rc],['','','C-003',FS,'1','R$ 1.152,00','10/11/2026',st.rc],['','','C-002',GS,'1','R$ 432,00','05/11/2026',st.rc],['','','C-001',FB,'2','R$ 365,00','03/11/2026',st.rc]]))}
-${pane(2,T(['Compra','Fornecedor','Itens','Custo total','Entrega prevista','Status'],[['','','C-007',FS,'1','R$ 640,00','14/11/2026',st.ca]]))}`],
-
-c02:['Nova compra','Estoque › Compras › Nova','c01',0,`${CF(0,'25/11/2026 14:00',[['','',AR,inp('50',70),inp('21,60',70),'R$ 1.080,00',rm],['','',FJ,IV('40','0',70),inp('8,00',70),W('R$ 320,00','R$ 0,00'),rm]],W('R$ 1.400,00','R$ 1.080,00'),'A compra precisa ter ao menos um item, e toda quantidade deve ser maior que zero (Feijão Carioca 1kg está com 0).')}${save('Compra salva','c01')}</div>`],
-
-c02e:['Editar compra','Estoque › Compras › C-006 › Editar','c01',0,`${note('Só compras pendentes podem ser editadas.')}${CF(0,'20/11/2026 14:00',[['','',AR,inp('100',70),inp('21,60',70),'R$ 2.160,00',rm],['','',FJ,inp('120',70),inp('8,00',70),'R$ 960,00',rm]],'R$ 3.120,00')}${save('Compra C-006 atualizada','c03')}</div>`],
-
-c03:['Detalhe da compra','Estoque › Compras › C-006','c01',0,`<div class="ph"><h3>C-006 · ${GS} ${st.pe}</h3><div><button class="btn" data-go="c02e">Editar</button> <button class="btn d" data-modal="m-cancel">Cancelar compra</button></div></div>
-<div class="grid"><div class="card"><small>Entrega prevista</small><b class="n">20/11 14:00</b></div><div class="card"><small>Itens</small><b class="n">2</b></div><div class="card"><small>Custo total</small><b class="n">R$ 3.120</b></div></div>
-${T(['Produto','Quantidade','Custo unitário','Subtotal'],[['','',AR,'100','R$ 21,60','R$ 2.160,00'],['','',FJ,'120','R$ 8,00','R$ 960,00']])}
-<div class="card"><h4>Situação</h4><div class="tl"><span class="on">Pendente</span><span>Recebida</span><span>Cancelada</span></div><p class="mu">Uma compra só avança: Pendente → Recebida (ao concluir a conferência) ou Pendente → Cancelada. Não volta ao estado anterior.</p></div>
-${note('Esta compra ainda não chegou (entrega em 20/11). Exemplo de conferência em andamento: <a href="#p12"><u>C-005</u></a>.')}`],
-
-p12:['Conferência de recebimento','Estoque › Compras › C-005 › Conferência','c01',0,`<div class="card"><b>Compra C-005</b> · ${FB} · entrega prevista 18/11/2026 09:00 ${st.pe}</div>
-${T(['Produto','Prevista','Recebida','Nº do lote','Validade','Local de entrada','Estado'],[
-['','',L,'60',inp('60',60),inp('L2311-090',100),inp('05/12/2026',110),sel(LOC,1),sel(EST,0)],
-['','',QM,'30',inp('26',60),inp('L2311-077',100),inp('12/12/2026',110),sel(LOC,2),sel(EST,1)],
-['','hl',QP,'20',inp('0',60),'—','—','—',sel(EST,2)]])}
-<div class="alert wa">1 item OK · 1 divergência (faltaram 4 un de ${QM}) · 1 avariado (20 un de ${QP})</div>
-<div class="card"><h4>Ao concluir a conferência</h4><ul>
-<li>São criados os lotes <b>L2311-090</b> (60 un de ${L}) e <b>L2311-077</b> (26 un de ${QM}).</li>
-<li>O item avariado não vira lote: é registrada a devolução <b>DV-008</b> ao fornecedor (20 un de ${QP}).</li>
-<li>A falta de 4 un fica registrada como divergência da compra. Não gera devolução, porque não foi recebida.</li>
-<li>A compra C-005 passa a <b>Recebida</b>.</li></ul></div>
-<a class="btn p" href="#p07" data-toast="Lotes L2311-090 e L2311-077 criados · devolução DV-008 registrada">Concluir conferência e criar lotes</a>`],
-
-f01:['Fornecedores','Estoque › Fornecedores','f01',['+ Novo fornecedor','m-forn-n'],`<p class="mu">A loja é associada à cooperativa e compra só dos seus centros de distribuição (CDs). A indústria aparece como fabricante, no cadastro do produto.</p>${bar('<input placeholder="Nome ou CNPJ">')}
-${T(['Nome','CNPJ','Contato','Compras','Status',''],[['','',FB,'12.345.678/0001-90','(81) 3333-1000','3',st.a,'<button class="btn" data-modal="m-forn">Editar</button> <button class="btn" data-modal="m-del-forn">Excluir</button>'],['','',GS,'98.765.432/0001-10','(81) 3333-2000','2',st.a,'<button class="btn" data-modal="m-forn">Editar</button> <button class="btn" data-modal="m-del-forn">Excluir</button>'],['','',FS,'45.678.901/0001-22','(81) 3333-3000','2',st.a,'<button class="btn" data-modal="m-forn">Editar</button> <button class="btn" data-modal="m-del-forn">Excluir</button>']])}`],
-
 /* ---------- Estoque ---------- */
 p03:['Produtos','Estoque › Produtos','p03',['+ Novo produto','p04n'],`${bar('<input placeholder="Nome ou código de barras">','<select><option>Categoria</option><option>Laticínios</option><option>Grãos</option><option>Congelados</option></select>','<select><option>Status</option><option>Ativo</option><option>Inativo</option></select>')}
 ${T(['Nome','Fabricante','Código','Categoria','Preço','Estoque disponível','Mínimo','Lotes disponíveis','Status'],[
@@ -212,12 +179,6 @@ p04:['Editar produto','Estoque › Produtos › Leite Integral 1L','p03',0,`<div
 <div class="bar"><button class="btn p" data-toast="Produto salvo" data-go="p03">Salvar</button><button class="btn" data-toast="Produto inativado">Inativar</button><button class="btn d" disabled title="Produto com lotes ativos não pode ser excluído">Excluir</button><button class="btn" onclick="history.back()">Cancelar</button></div></div>`],
 
 p04n:['Novo produto','Estoque › Produtos › Novo','p03',0,`<div class="card">${Ph('Nome','Ex.: Manteiga 200g')}${Ph('Fabricante (indústria)','Ex.: Laticínios Boa Vista')}${Ph('Código de barras','13 dígitos')}${S('Categoria (uma por produto)',['— escolher —','Laticínios','Grãos','Congelados'])}${Ph('Preço de venda (R$)','0,00')}${S('Unidade',['un','kg'])}${Ph('Estoque mínimo','0')}${save('Produto cadastrado','p03')}</div>`],
-
-p05:['Categorias','Estoque › Categorias','p05',['+ Nova categoria','m-cat'],`${bar('<input placeholder="Buscar categoria">')}${T(['Nome','Descrição','Produtos','Tarefas recorrentes'],[['p06','',LAT,'Leite, iogurte, queijos','5','2 (2 ligadas)'],['','',GRA,'Arroz, feijão, biscoitos','3','0'],['','',CON,'Carnes e vegetais congelados','1','2 (1 ligada)']])}`],
-
-p06:['Detalhe da categoria','Estoque › Categorias › Laticínios','p05',['Editar','m-cat-ed'],`<div class="card">${LAT} Leite, iogurte, queijos <button class="btn d" data-modal="m-del-cat">Excluir</button></div>
-${tabs(['Produtos (5)','Tarefas recorrentes (2)'])}${pane(0,`${note('Cada produto pertence a uma só categoria. Para mudar, edite o produto.')}${T(['Produto','Código','Estoque disponível'],[['p04','',L,'7891000100103','120'],['','',IO,'7891000100110','0 (72 em recall)'],['','',LD,'7891000100141','0 (40 vencidas)'],['','',QM,'7891000100127','0'],['','',QP,'7891000100134','30']])}`)}
-${pane(1,`${bar('<button class="btn p" data-go="tr2">+ Nova tarefa recorrente</button>')}${T(['Tarefa recorrente','Gatilho','Ação','Status'],[['tr2','','Retirar laticínios da prateleira','1 dia antes do vencimento','Retirar da prateleira',st.lg],['','','Desconto de laticínios','3 dias antes do vencimento','Aplicar desconto de 30%',st.lg]])}`)}`],
 
 p07:['Lotes','Estoque › Lotes','p07',0,`<div class="alert wa">Lotes não são cadastrados à mão: nascem da conferência de uma compra. <a href="#c01"><u>Ir para Compras</u></a></div>
 ${bar('<input placeholder="Produto ou nº do lote">','<select><option>Categoria</option></select>','<select><option>Fornecedor</option></select>','<select><option>Status</option><option>Ativo</option><option>Perto do vencimento</option><option>Vencido</option><option>Bloqueado</option><option>Em recall</option><option>Esgotado</option></select>','<select><option>Ordem: FEFO (vence primeiro)</option><option>Data de entrega</option></select>')}
@@ -261,20 +222,6 @@ ${T(['Produto','Categoria','Estoque disponível','Estoque mínimo','Falta','Comp
 ['','',IO,LAT,'0 <small class="mu">(72 em recall)</small>','40','40','—','<button class="btn p" data-go="c02">Criar compra</button>'],
 ['','',LD,LAT,'0 <small class="mu">(40 vencidas)</small>','30','30','—','<button class="btn p" data-go="c02">Criar compra</button>']])}
 ${note('Produtos inativos (ex.: Biscoito Recheado 140g) não entram nesta lista.')}`],
-
-tr1:['Tarefas recorrentes','Estoque › Tarefas recorrentes','tr1',['+ Nova tarefa recorrente','tr2'],`<p class="mu">Uma tarefa recorrente gera, para cada lote da categoria, uma tarefa no dia em que faltam N dias para o vencimento (o gatilho).</p>
-${bar('<input placeholder="Buscar">','<select><option>Categoria</option></select>','<select><option>Ação</option></select>','<select><option>Status</option></select>')}
-${T(['Tarefa recorrente','Categoria','Gatilho','Ação','Status'],[['tr2','','Retirar laticínios da prateleira',LAT,'1 dia antes','Retirar da prateleira',st.lg],['','','Desconto de laticínios',LAT,'3 dias antes','Aplicar desconto de 30%',st.lg],['','','Revisão de congelados',CON,'7 dias antes','Revisar o lote',st.lg],['','','Bloquear congelados vencidos',CON,'No vencimento','Bloquear lote',st.dg]])}
-${note('Ao marcar a tarefa como feita, a ação é executada: “Aplicar desconto” cria a promoção do lote (do dia do gatilho até a véspera da retirada da prateleira); “Bloquear lote” bloqueia o lote. Lotes bloqueados ou em recall não geram tarefas.')}`],
-
-tr2:['Tarefa recorrente','Estoque › Tarefas recorrentes › Retirar laticínios da prateleira','tr1',0,`<div class="card">${F('Nome','Retirar laticínios da prateleira')}${S('Categoria',['Laticínios','Grãos','Congelados'])}${F('Gatilho: dias antes do vencimento','1')}${S('Ação',['Retirar da prateleira','Revisar o lote','Aplicar desconto (%)','Bloquear lote'])}${Ph('Desconto (%) — só para a ação de desconto','1 a 90')}
-<div class="f"><span>Status</span><label><input type="checkbox" checked> Tarefa recorrente ligada</label></div>${save('Tarefa recorrente salva','tr1')}</div>`],
-
-tl1:['Lista de tarefas','Estoque › Lista de tarefas','tl1',0,`${tabs(['Hoje (2)','Atrasadas (1)','Feitas (4)'])}
-${pane(0,T(['Tarefa','Lote','Produto','Validade','Prazo','Origem','Status',''],[['','','Revisar o lote','L2310-112',FR,'25/11/2026','18/11','Revisão de congelados',st.fa,mf],['','','Aplicar desconto de 30%','L2311-045',L,'21/11/2026','18/11','Desconto de laticínios',st.fe,'<span class="mu">Feita às 07:40 · criou a promoção</span>']]))}
-${pane(1,T(['Tarefa','Lote','Produto','Validade','Prazo','Origem','Status',''],[['','','Retirar da prateleira','L2310-900',LD,'16/11/2026','15/11','Retirar laticínios da prateleira',st.at,mf]]))}
-${pane(2,T(['Tarefa','Lote','Produto','Prazo','Feita em','Status'],[['','','Aplicar desconto de 30%','L2311-045',L,'18/11','18/11',st.fe],['','','Retirar da prateleira','L2310-033',IO,'15/11','15/11',st.fe],['','','Aplicar desconto de 30%','L2310-033',IO,'13/11','13/11',st.fe],['','','Aplicar desconto de 30%','L2310-900',LD,'13/11','13/11',st.fe]]))}
-${note('A tarefa é gerada no dia do gatilho (validade − N dias), com prazo nesse mesmo dia. Cada lote recebe no máximo uma tarefa de cada tarefa recorrente: a geração não duplica tarefas.')}`],
 
 /* ---------- Comercial ---------- */
 p14:['Promoções','Comercial › Promoções','p14',['+ Nova promoção','p15'],`${tabs(['Ativas (2)','Agendadas (1)','Encerradas (2)'])}
@@ -362,7 +309,7 @@ const M={
 'm-preco':['Consultar preço',F('Código de barras','7891000100103')+'<div class="card"><b>'+L+'</b><br>Lote de saída (FEFO): L2311-045<br><s class="mu">R$ 5,49</s> <b>R$ 3,65</b><br><small class="mu">−30% Validade Leite Integral (lote) · −5% Mês dos Laticínios (categoria)</small></div>',''],
 'm-bell':['Notificações',NV+NR+NT+NF+NC+'<a class="btn" href="#p13">Ver todas</a>','']
 };
-const menu=[['','Início','p02'],['','Notificações','p13'],['Estoque'],['','Compras','c01'],['','Fornecedores','f01'],['','Produtos','p03'],['','Categorias','p05'],['','Lotes','p07'],['','Validade','p10'],['','Itens em falta','ef1'],['','Tarefas recorrentes','tr1'],['','Lista de tarefas','tl1'],['Comercial'],['','Promoções','p14'],['','Vendas','vd1'],['Qualidade'],['','Recalls','p16'],['','Devoluções','dv1']];
+const menu=[['','Início','p02'],['','Notificações','p13'],['Estoque'],['','Produtos','p03'],['','Lotes','p07'],['','Validade','p10'],['','Itens em falta','ef1'],['Comercial'],['','Promoções','p14'],['','Vendas','vd1'],['Qualidade'],['','Recalls','p16'],['','Devoluções','dv1']];
 const $=s=>document.querySelector(s);
 $('#menu').innerHTML='<div class="logo">📦 LoteTag</div>'+menu.map(m=>m.length==1?`<h6>${m[0]}</h6>`:`<a href="#${m[2]}" data-m="${m[2]}">${m[1]}</a>`).join('');
 $('#login').innerHTML=P.p01[4];$('#login').id='pg-p01';

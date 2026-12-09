@@ -17,6 +17,19 @@ Usuários: Gerente e Operador de Caixa. O diferencial é o Motor EDR (Gatilho �
 
 Obsoletos (modelo antigo LoteTag): `prototipo/` e os `.feature` em `src/test/resources/features/` ainda não reescritos.
 
+## Como rodar
+
+Precisa do Java 21. No Windows, na raiz do projeto:
+
+```
+mvnw.cmd -q install -DskipTests
+mvnw.cmd -pl apresentacao-backend spring-boot:run
+```
+
+Depois abra http://localhost:8080. O login inicial está em `apresentacao-backend/src/main/resources/acesso.properties`.
+Repita o `install` depois de cada `git pull`: sem ele o `spring-boot:run` usa jars antigos dos outros módulos.
+No PowerShell, escreva `.\mvnw.cmd`.
+
 ## Padrões de projeto
 
 Detalhes e trechos em `docs/padroes.md`. Cada padrão está marcado no código com `// Pattern: <nome>`.

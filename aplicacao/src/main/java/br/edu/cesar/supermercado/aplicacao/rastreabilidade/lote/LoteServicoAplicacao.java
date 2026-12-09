@@ -2,6 +2,7 @@ package br.edu.cesar.supermercado.aplicacao.rastreabilidade.lote;
 
 import static org.apache.commons.lang3.Validate.notBlank;
 import static org.apache.commons.lang3.Validate.notNull;
+import static org.apache.commons.lang3.Validate.validState;
 
 import java.time.Clock;
 import java.time.LocalDate;
@@ -29,16 +30,19 @@ public class LoteServicoAplicacao {
 	private final LoteServico loteServico;
 	private final LoteRepositorioAplicacao repositorio;
 	private final Clock relogio;
+	private final ConsultaDeSkuExistente skus;
 
 	public LoteServicoAplicacao(LoteServico loteServico, LoteRepositorioAplicacao repositorio, Clock relogio,
-			EventoBarramento barramento) {
+			EventoBarramento barramento, ConsultaDeSkuExistente skus) {
 		notNull(loteServico, "O serviço de lotes não pode ser nulo");
 		notNull(repositorio, "O repositório não pode ser nulo");
 		notNull(relogio, "O relógio não pode ser nulo");
 		notNull(barramento, "O barramento de eventos não pode ser nulo");
+		notNull(skus, "A consulta de SKUs não pode ser nula");
 		this.loteServico = loteServico;
 		this.repositorio = repositorio;
 		this.relogio = relogio;
+		this.skus = skus;
 		// Pattern: Observer — o Lote reage aos eventos de Vendas, Recall e Devoluções (D60, D62)
 		barramento.adicionar(this::tratarSellOutRegistrado);
 		barramento.adicionar(this::tratarRecallRegistrado);
@@ -81,6 +85,9 @@ public class LoteServicoAplicacao {
 
 	@Transactional
 	public LoteId registrar(SkuId sku, String numero, LocalDate validade, int quantidade) {
+		notNull(sku, "O SKU do lote não pode ser nulo");
+		validState(skus.existe(sku), "SKU não encontrado");
+		validState(skus.ativo(sku), "SKU inativo");
 		return loteServico.registrar(sku, numero, validade, quantidade);
 	}
 

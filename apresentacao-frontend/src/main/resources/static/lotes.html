@@ -12,12 +12,12 @@
 <section id="lista">
 	<div class="ph"><h2>Lotes</h2><button class="btn p" id="novo">+ Cadastrar lote</button></div>
 	<form class="bar" id="filtro">
-		<input id="sku" placeholder="Id do SKU (ex.: SKU-LEITE)" required>
+		<input id="sku" placeholder="GTIN do produto (ex.: 7890000000017)" required>
 		<button class="btn">Pesquisar</button>
 	</form>
 	<div class="tw"><table>
 		<thead><tr><th>Saída</th><th>Lote</th><th>Qtd</th><th>Validade</th><th>Situação</th></tr></thead>
-		<tbody id="lotes"><tr><td colspan="5" class="mu">Informe o SKU para ver os lotes.</td></tr></tbody>
+		<tbody id="lotes"><tr><td colspan="5" class="mu">Informe o GTIN para ver os lotes.</td></tr></tbody>
 	</table></div>
 	<p class="mu">Saída FEFO: o lote que vence primeiro sai primeiro. Lotes vencidos ou esgotados ficam fora da ordem de saída.</p>
 </section>
@@ -47,7 +47,7 @@
 <div id="mask" hidden>
 	<form class="card" id="formulario">
 		<h3>Cadastrar lote</h3>
-		<label class="f"><span>Id do SKU</span><input name="sku" required></label>
+		<label class="f"><span>GTIN do produto</span><input name="sku" placeholder="Ex.: 7890000000017" inputmode="numeric" required></label>
 		<label class="f"><span>Número do lote</span><input name="numero" required></label>
 		<label class="f"><span>Validade</span><input name="validade" type="date" required></label>
 		<label class="f"><span>Quantidade</span><input name="quantidade" type="number" step="1" required></label>

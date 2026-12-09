@@ -8,7 +8,7 @@
 		// ['dashboard', 'Dashboard', 'Dashboard do Gerente'],  // Luís: reativar quando a página existir
 		['Catálogo'],
 		['produtos', 'Produtos', 'Gerenciar Produtos'],
-		// ['tags', 'Tags', 'Gerenciar Tags'],  // William: reativar quando a página existir
+		['tags', 'Tags', 'Gerenciar Tags'],
 		['Rastreabilidade'],
 		['lotes', 'Lotes', 'Gerenciar Lotes'],
 		// ['recebimento', 'Recebimento de carga', 'Recebimento de Carga'],  // Luís: reativar quando a página existir
@@ -16,10 +16,10 @@
 		['recall', 'Recall', 'Gerenciar Recall'],
 		// ['Reposição'],
 		// ['reposicao', 'Painel de reposição', 'Painel de Reposição'],  // Luís: reativar quando a página existir
-		// ['Comercial'],
-		// ['promocoes', 'Promoções', 'Gerenciar Promoções'],  // William: reativar quando a página existir
+		['Comercial'],
+		['promocoes', 'Promoções', 'Gerenciar Promoções'],
 		['Motor EDR'],
-		// ['regras', 'Regras', 'Motor EDR (Gerenciar Regras)'],  // William: reativar quando a página existir
+		['regras', 'Regras', 'Motor EDR (Gerenciar Regras)'],
 		// ['simulador', 'Simulador de regras', 'Simulador de Regras'],  // William: reativar quando a página existir
 		// ['avaliacao', 'Avaliação automática', 'Motor de Avaliação Automática'],  // William: reativar quando a página existir
 		['auditoria', 'Auditoria do EDR', 'Auditoria do EDR'],

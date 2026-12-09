@@ -388,6 +388,7 @@ BoundedContext RastreabilidadeContext implements Rastreabilidade {
 }
 
 /* ============================== Reposição (suporte) — dono: Luís ============================== */
+/* Não implementado: Painel de Reposição fica fora desta entrega (fora da cota; D43). O módulo dominio-reposicao está vazio. */
 BoundedContext ReposicaoContext implements Reposicao {
 	type = FEATURE
 	domainVisionStatement = "Sugestão de Reposição e Requisição de Loja ao CD da cooperativa."
@@ -469,7 +470,7 @@ BoundedContext ComercialContext implements Comercial {
 			LocalDate fim
 		}
 		ValueObject TetoDeDesconto {
-			BigDecimal percentual   /* a confirmar: William (P9b) */
+			BigDecimal percentual
 		}
 		enum AlvoPromocao { SKU, LOTE }
 		enum OrigemPromocao { MANUAL, MOTOR_EDR }
@@ -509,12 +510,13 @@ BoundedContext MotorEdrContext implements MotorEdr {
 		ValueObject Gatilho { - TipoGatilho tipo }
 		enum TipoGatilho { SELL_OUT_REGISTRADO, VALIDADE_PROXIMA, ESTOQUE_BAIXO, STATUS_DO_LOTE_ALTERADO }
 		ValueObject Condicao {
-			String expressao   /* formato a confirmar: William (texto livre × campos fixos) */
+			String expressao
 		}
-		/* Strategy: uma implementação de Consequencia por tipo. Lista a confirmar: William (P9b) */
+		/* Strategy: uma implementação de Consequencia por tipo. */
 		ValueObject Consequencia { - TipoConsequencia tipo }
 		enum TipoConsequencia { NOTIFICAR_GERENTE, SUGERIR_PROMOCAO, CRIAR_SUGESTAO_DE_REPOSICAO, BLOQUEAR_LOTE }
 
+		/* Não implementado: o disparo grava ExecucaoDeRegra e Notificacao (D93, D94); RegraDisparada não é publicado. */
 		DomainEvent RegraDisparada {
 			- RegraEdrId regra
 			- TipoConsequencia consequencia
@@ -550,7 +552,7 @@ BoundedContext MotorEdrContext implements MotorEdr {
 		ValueObject NotificacaoId { String valor }
 	}
 
-	/* P1c (William): salvar a simulação */
+	/* P1c (William): salvar a simulação. Não implementado: Simulador de Regras fica fora desta entrega. */
 	Aggregate Simulacoes {
 		Entity Simulacao {
 			aggregateRoot

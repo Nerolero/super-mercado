@@ -11,9 +11,9 @@ Organização igual à do exemplo do professor (sgb-2025-01): arquitetura limpa,
 | `dominio-compartilhado` | Shared Kernel: `SkuId`, `LoteId`, `VendaId`, eventos da seção 4.3, `EventoBarramento` / `EventoObservador` | quem publica o evento define o evento |
 | `dominio-catalogo` | SKU, Categoria, Tag | Luís (Tags: William) |
 | `dominio-rastreabilidade` | Lote, FEFO (`OrdemDeSaida`), Ajuste de inventário, Baixa por perda, Recall | Luís (Recall: Tomás) |
-| `dominio-reposicao` | Sugestão de Reposição, Requisição de Loja | Luís |
+| `dominio-reposicao` | Sugestão de Reposição, Requisição de Loja (não implementado nesta entrega; módulo vazio) | Luís |
 | `dominio-comercial` | Promoção, Teto de desconto, Preço final | William |
-| `dominio-motor-edr` | Regra EDR, Execução de regra, Notificação, Simulação | William |
+| `dominio-motor-edr` | Regra EDR, Execução de regra, Notificação (Simulação não implementada nesta entrega) | William |
 | `dominio-vendas` | Venda, Item da venda, Cupom | Tomás |
 | `dominio-devolucoes` | Devolução de Cliente, Devolução ao CD, Guia de Devolução | Tomás |
 | `dominio-acesso` | Usuário, Perfil (Gerente, Caixa) | Tomás |
@@ -36,11 +36,11 @@ Organização igual à do exemplo do professor (sgb-2025-01): arquitetura limpa,
 |---|---|---|
 | `SkuId`, tags do SKU | Luís (Catálogo) | William (EDR, Comercial), Tomás |
 | `OrdemDeSaida` FEFO e situação do lote | Luís (Rastreabilidade) | Tomás (PDV) |
-| Eventos `ValidadeProxima`, `EstoqueBaixo`, `StatusDoLoteAlterado` | Luís | William (Motor EDR), Tomás (Vendas), William (Comercial) |
+| Eventos `ValidadeProxima`, `EstoqueBaixo`, `StatusDoLoteAlterado` (não implementados nesta entrega; D94) | Luís | William (Motor EDR), Tomás (Vendas), William (Comercial) |
 | Evento `SellOutRegistrado` e `VendaId` | Tomás (Vendas) | Luís (baixa FEFO, giro), William (Motor EDR) |
 | Eventos de recall e de devolução | Tomás | Luís (muda a situação e a quantidade do lote) |
 | `Preco` final | William (Comercial) | Tomás (PDV) |
-| Evento `RegraDisparada` (consequências) | William (Motor EDR) | William (Comercial), Luís (Reposição) |
+| Evento `RegraDisparada` (consequências) (não implementado: o disparo grava `ExecucaoDeRegra` e `Notificacao`, D93–D94) | William (Motor EDR) | William (Comercial), Luís (Reposição) |
 
 Enquanto o dono não termina, os outros usam uma implementação simples (em memória) da interface.
 

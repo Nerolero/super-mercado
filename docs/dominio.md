@@ -25,7 +25,7 @@ Fora do escopo: compra de fornecedores externos, emissão fiscal real (NF-e/NFC-
 
 ## 2. Subdomínios (nível estratégico)
 
-| Subdomínio / contexto | Tipo **[a confirmar: Luís]** | Responsabilidade |
+| Subdomínio / contexto | Tipo (decisoes D34) | Responsabilidade |
 |---|---|---|
 | **Motor EDR** | Principal (core) | Regras EDR, avaliação dos eventos, disparo das consequências, histórico de execuções, simulação |
 | **Rastreabilidade** | Principal (core) | Lotes, validade, ordem FEFO, quantidade por lote, quarentena, recall, ajustes de inventário |
@@ -37,9 +37,9 @@ Fora do escopo: compra de fornecedores externos, emissão fiscal real (NF-e/NFC-
 | **Acesso** | Genérico | Login e perfis (Gerente, Caixa) |
 
 Justificativa dos tipos: o que diferencia o produto é automatizar a loja com regras (EDR) sobre lotes rastreados (FEFO e recall). Catálogo, PDV e login existem em qualquer supermercado.
-O CML atual marca 5 contextos como principais; o exemplo do professor tem um principal, um de suporte e um genérico. Reduzir para 2 principais deixa a classificação defensável.
+O CML marca 2 principais (Motor EDR e Rastreabilidade), como na tabela (D34).
 
-**Estoque [a confirmar: Luís]:** o CML atual tem um contexto Estoque (`SaldoEstoque`, `Movimentacao`). Como "o estoque físico está no Lote", o saldo de um SKU é a soma das quantidades dos seus lotes. **Proposta:** absorver Estoque em Rastreabilidade, para não haver dois donos da mesma quantidade. Se o grupo mantiver Estoque, ele deve ser só leitura (saldos calculados a partir dos lotes).
+**Estoque:** absorvido por Rastreabilidade: o saldo do SKU é a soma das quantidades dos lotes ativos (decisoes D35).
 
 ---
 
@@ -108,7 +108,7 @@ Usar exatamente estes termos em telas, cenários BDD, CML e código. A coluna "N
 | Tag customizada | `Tag` com `base = false` | Catálogo | Tag criada pelo gerente (ex.: `ALTO_LUCRO`, `PROMOCAO_LOCAL`) | — |
 | Lote | `Lote` | Rastreabilidade | Unidades de um SKU fabricadas juntas, com número, validade e quantidade; unidade rastreada para FEFO e recall | — |
 | Validade | `validade` (`LocalDate`) | Rastreabilidade | Último dia em que o lote pode ser vendido | vencimento (aceito em tela) |
-| Validade próxima | `ValidadeProxima` (evento) | Rastreabilidade | Faltam N dias ou menos para a validade **[a confirmar: Luís — N; proposta antiga: 7]** | alerta de vencimento |
+| Validade próxima | `ValidadeProxima` (evento) | Rastreabilidade | Faltam 7 dias ou menos para a validade (D36). Evento ainda não publicado (D94) | alerta de vencimento |
 | FEFO | `OrdemDeSaida` | Rastreabilidade | First Expired, First Out: a saída usa primeiro o lote de validade mais próxima | FIFO |
 | Situação do lote | `SituacaoLote` (ATIVO, EM_QUARENTENA, ESGOTADO, VENCIDO, DEVOLVIDO, DESCARTADO) (Tomás confirmou as do recall e das devoluções, decisoes D60) | Rastreabilidade | Lote fora de ATIVO não é vendido | status |
 | Quarentena | `SituacaoLote.EM_QUARENTENA` | Rastreabilidade | Lote em recall ou avariado, separado fisicamente e bloqueado no PDV | bloqueado |
@@ -119,10 +119,10 @@ Usar exatamente estes termos em telas, cenários BDD, CML e código. A coluna "N
 | Etapa do recall | `EtapaRecall` (EM_QUARENTENA, RECOLHENDO, ENCERRADO) | Rastreabilidade | Lotes em quarentena → recolhimento começou → encerrado com destino final | status |
 | Ajuste de inventário | `AjusteDeInventario` | Rastreabilidade | Correção manual da quantidade de um lote após contagem | — |
 | Baixa por perda | `BaixaPorPerda` | Rastreabilidade | Saída de unidades de um lote por avaria, quebra ou furto, com motivo | descarte |
-| Motivo da perda | `MotivoPerda` (AVARIA, QUEBRA, FURTO, VENCIMENTO) **[a confirmar: Luís]** | Rastreabilidade | Justificativa obrigatória da baixa por perda | — |
+| Motivo da perda | `MotivoPerda` (AVARIA, QUEBRA, FURTO, VENCIMENTO) (D38) | Rastreabilidade | Justificativa obrigatória da baixa por perda | — |
 | Saldo do SKU | calculado | Rastreabilidade | Soma das quantidades dos lotes ativos do SKU | estoque (como entidade) |
 | Estoque mínimo / de segurança | `estoqueDeSeguranca` | Reposição | Quantidade abaixo da qual o SKU precisa de reposição | ponto de pedido (aceito) |
-| Giro diário | `giroDiario` | Reposição | Média de unidades vendidas por dia, calculada a partir dos Sell-outs **[a confirmar: Luís — período]** | — |
+| Giro diário | `giroDiario` | Reposição | Média de unidades vendidas por dia, calculada a partir dos Sell-outs (período pendente; Reposição fora desta entrega, D43) | — |
 | Sugestão de Reposição | `SugestaoDeReposicao` | Reposição | Quantidade que o sistema propõe requisitar ao CD para um SKU; o gerente pode ajustar | sugestão de compra |
 | Requisição de Loja | `RequisicaoDeLoja` | Reposição | Pedido formal de abastecimento ao CD, criado pelo gerente a partir das sugestões | compra, pedido |
 | Promoção | `Promocao` | Comercial | Desconto percentual sobre um SKU ou um lote, com vigência, que pode ser encerrado | oferta |
@@ -227,20 +227,20 @@ O responsável **tem que** decidir, registrar em `docs/decisoes.md` e avisar no 
 | P2b | Sobreposições no EDR: EDR h6 (histórico) = Auditoria; EDR h7 (notificação) = Motor de Avaliação; histórias 4=5 e 7=8=9 repetidas no PDF | Histórico → Auditoria (Tomás só exibe); disparo e notificação → Motor de Avaliação; corrigir o PDF | **William** |
 | P2c | Sobreposições no tema da Pessoa 3: Recall h5 (devolução ao CD) e Devoluções ao CD h3 (abater estoque) | Recall só escolhe o destino final; a Devolução ao CD gera a guia e publica o evento; a baixa da quantidade é feita por Rastreabilidade (Luís) ao observar o evento | **Tomás** — decidido (D59) |
 | P3 | Gerenciar Produtos associa Categoria, mas não há funcionalidade de Categorias | Categorias como lista inicial fixa (migração SQL) | **Luís** |
-| P4 | Contexto Estoque duplica a quantidade dos lotes | Absorver em Rastreabilidade (seção 2) | **Luís** |
+| P4 | Contexto Estoque duplica a quantidade dos lotes | Absorver em Rastreabilidade (seção 2) | **Luís** — decidido (D35) |
 | P5 | Integrações externas (consulta ao CCG, XML da NF-e, GS1) | Validar só o dígito verificador do GTIN (regra pública GS1, sem rede); CCG, XML e GS1 atrás de interfaces com implementação simples, ou fora do escopo | **Luís** |
 | P6 | Nome do evento de venda: `VendaFinalizada` (mapa) × `SellOutRegistrado` (visão/CML) | Usar `SellOutRegistrado`; Tomás define o conteúdo do evento (SKU, lote, quantidade, data) | **Tomás** — decidido (D61) |
 | P7 | PDV h1 diz "itens de uma compra" | Usar "Venda" | **Tomás** — decidido (D61) |
-| P8 | 5 contextos marcados como principais no CML | 2 principais (seção 2) | **Luís** |
-| P9a | Valores de Rastreabilidade e Reposição: N de "validade próxima", situações do lote, motivos de perda, fórmula da sugestão (giro × estoque de segurança × período) | Preencher antes de escrever os cenários | **Luís** |
+| P8 | 5 contextos marcados como principais no CML | 2 principais (seção 2) | **Luís** — decidido (D34) |
+| P9a | Valores de Rastreabilidade e Reposição: N de "validade próxima", situações do lote, motivos de perda, fórmula da sugestão (giro × estoque de segurança × período) | Preencher antes de escrever os cenários | **Luís** — decidido (D36–D38; giro pendente, D43) |
 | P9b | Valores de Comercial e EDR: teto de desconto da cooperativa, lista de consequências EDR, formato da Condição | Preencher antes de escrever os cenários | **William** |
 | P9c | Valores de Vendas e Devoluções: formas de pagamento, prazo para devolução de cliente, destinações da devolução | Preencher antes de escrever os cenários | **Tomás** — decidido (D63) |
 | P10 | Documentos antigos ainda descrevem o LoteTag: `glossario.md`, `arquitetura.md`, `padroes.md`, `decisoes.md` (D2–D4, D25–D28), `.feature` de compras, fornecedores e tarefas-recorrentes, `referencia-dominio/` | Luís remove ou marca como obsoletos e atualiza o CML; cada um reescreve os `.feature` das suas funcionalidades | **Luís** (limpeza e CML), **cada um** (seus `.feature`) |
-| P11 | Grupo com 3 integrantes; o requisito pede 4 a 6 | Confirmar com o professor | **Luís** |
+| P11 | Grupo com 3 integrantes; o requisito pede 4 a 6 | O grupo segue com 3 integrantes | **Luís** — decidido (D96) |
 
-## 7. Padrões de projeto no modelo novo (proposta)
+## 7. Padrões de projeto no modelo novo
 
-O `docs/padroes.md` amarra os padrões a funcionalidades que não existem mais. Remapeamento natural:
+Implementados; detalhes e trechos de código em `docs/padroes.md`.
 
 | Padrão | Onde | Funcionalidade |
 |---|---|---|
@@ -248,7 +248,7 @@ O `docs/padroes.md` amarra os padrões a funcionalidades que não existem mais. 
 | Strategy | `Consequencia` (interface) com uma implementação por tipo de ação | Motor EDR |
 | Decorator | `Preco` → `PrecoBase`, `PrecoComPromocao` | Promoções, PDV |
 | Iterator | `OrdemDeSaida implements Iterable<Lote>` (FEFO) | Lotes, PDV |
-| Template Method | `CalculoDeSugestao` (passos fixos: saldo → giro → estoque de segurança → quantidade; um passo variável) ou importação de carga (XML × GS1) | Reposição ou Recebimento de Carga |
+| Template Method | `MovimentacaoDeLote` (`aplicar(Lote)` final: valida → muda a quantidade → registra no lote) e subclasses `AjusteDeInventario`, `BaixaPorPerda`, `BaixaPorVenda`, `BaixaPorDevolucaoAoCd`, `RetornoDeCliente`, `Descarte` | Controle de Inventário (e reações a Vendas, Recall e Devoluções) |
 
 ---
 
@@ -270,9 +270,9 @@ Mudanças em relação à divisão anterior (31 / 33 / 31):
 - Cotas de todos ficam em "1 média + 2 baixas" que gravam dados, sem depender de interpretação.
 - Relatórios, Auditoria e Dashboard não contam para a cota de ninguém (P1).
 
-**[a confirmar: Luís]** O requisito pede grupos de **4 a 6** integrantes; o grupo tem 3. Confirmar com o professor se o grupo foi autorizado.
+O requisito pede grupos de **4 a 6** integrantes; o grupo segue com 3 (decisoes D96).
 
-Padrões de projeto por pessoa (seção 7): **William** → Strategy (`Consequencia`), Decorator (`Preco`), Observer (observadores do Motor de Avaliação); **Luís** → Iterator (`OrdemDeSaida` FEFO), Template Method (`CalculoDeSugestao`); **Tomás** → Observer (publica `SellOutRegistrado` e eventos de devolução).
+Padrões de projeto por pessoa (seção 7): **William** → Strategy (`Consequencia`), Decorator (`Preco`), Observer (observadores do Motor de Avaliação); **Luís** → Iterator (`OrdemDeSaida` FEFO), Template Method (`MovimentacaoDeLote`); **Tomás** → Observer (publica `SellOutRegistrado` e eventos de devolução).
 
 ---
 

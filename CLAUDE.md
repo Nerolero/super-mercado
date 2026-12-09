@@ -5,7 +5,7 @@ The professor's style (from his lessons) is the spec. When in doubt, follow the 
 
 ## Repository state (Nerolero/super-mercado, checked 2026-12-08)
 - No Maven project yet. Existing: `docs/` (group docs), `modelagem/lotetag.cml` (aligned with `dominio.md`), `src/test/resources/features/*.feature` (`# language: pt`), `prototipo/prototipo-lotes.html` (single-page prototype, old model).
-- **`docs/dominio.md` is the single source of truth for the domain** (vision, subdomains, context map, ubiquitous language, official features, open issues P1–P11). Cleanup done 2026-12-08 (decisoes D33). Still describing the OLD LoteTag model: obsolete-marked `lotes.feature`, `produtos.feature`, `docs/mapa-historias.*`, `prototipo/`; William's/Tomás's `.feature` until they rewrite them; struck rows of `docs/decisoes.md`. Never copy from them without checking `docs/dominio.md`.
+- **`docs/dominio.md` is the single source of truth for the domain** (vision, subdomains, context map, ubiquitous language, official features, open issues P1–P11). Cleanup done 2026-12-08 (decisoes D33). Still describing the OLD LoteTag model: `prototipo/`; struck rows of `docs/decisoes.md`. Never copy from them without checking `docs/dominio.md`. `docs/mapa-historias.pdf` is the consolidated v2 story map (current model).
 - Professor's reference implementation: https://github.com/profsauloaraujo/sgb-2025-01 (see `docs/claude/architecture.md`).
 - `docs/decisoes.md` is the group's official decision log; `docs/claude/decisions.md` is the agent's. When a decision is answered, add a line to BOTH.
 - `ia/`: save AI interaction logs there with the date in the name (course requirement).

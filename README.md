@@ -15,7 +15,7 @@ Usuários: Gerente e Operador de Caixa. O diferencial é o Motor EDR (Gatilho �
 | `prototipo/` | Protótipo navegável (ainda do modelo antigo) | Protótipo de alta fidelidade |
 | `ia/` | Interações com IA, com data no nome | Declaração de uso de IA |
 
-Obsoletos (modelo antigo LoteTag): `prototipo/` e os `.feature` em `src/test/resources/features/` ainda não reescritos.
+Obsoleto (modelo antigo LoteTag): `prototipo/`.
 
 ## Como rodar
 

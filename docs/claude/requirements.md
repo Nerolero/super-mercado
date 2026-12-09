@@ -17,18 +17,18 @@ Source: professor's slide "Trabalho em grupo". Tick items as they are delivered.
 ## Artifacts
 | # | Artifact | Location | Who makes it | Done |
 |---|----------|----------|--------------|------|
-| A1 | Domain description using the ubiquitous language | `docs/dominio.md` | Claude drafts, group reviews | [ ] |
+| A1 | Domain description using the ubiquitous language | `docs/dominio.md` | Claude drafts, group reviews | [x] |
 | A2 | User story map | `docs/mapa-historias.pdf` (official map; old `mapa-historias.html` deleted) | Group | [x] |
 | A3 | High-fidelity prototypes | `docs/prototipos/` (Figma export/link) | Group (outside Claude) | [ ] |
-| A4 | Subdomain model(s) in Context Mapper | `model/*.cml` | Claude | [ ] |
-| A5 | BDD test scenarios | `**/src/test/resources/**/*.feature` | Claude, examples from group | [ ] |
-| A6 | Cucumber automation of the scenarios | `**/src/test/java/**` | Claude | [ ] |
+| A4 | Subdomain model(s) in Context Mapper | `modelagem/lotetag.cml` | Claude | [ ] Comercial and Motor EDR sections out of date (William) |
+| A5 | BDD test scenarios | `**/src/test/resources/**/*.feature` | Claude, examples from group | [x] |
+| A6 | Cucumber automation of the scenarios | `**/src/test/java/**` | Claude | [x] `mvnw.cmd test` green, 0 skipped (2026-12-09) |
 
 ## Architecture
 - [ ] DDD levels adopted and visible:
   - **Preliminary** → `docs/dominio.md` (domain description, glossary) [?] exact meaning confirmed by a lesson
-  - **Strategic** → subdomains (core/support/generic) + ContextMap in `model/*.cml`
-  - **Tactical** → aggregates, entities, VOs, services, repositories, events in `model/*.cml`
+  - **Strategic** → subdomains (core/support/generic) + ContextMap in `modelagem/lotetag.cml`
+  - **Tactical** → aggregates, entities, VOs, services, repositories, events in `modelagem/lotetag.cml`
   - **Operational** → domain code mirroring the CML (lesson 5)
 - [ ] Clean architecture (dependency rule, see `architecture.md`)
 - [x] **4 or more** of: Iterator, Decorator, Observer, Proxy, Strategy, Template Method — each one documented in the table below
@@ -54,4 +54,9 @@ Source: professor's slide "Trabalho em grupo". Tick items as they are delivered.
 | William | Gerenciar Tags — DONE | Low | Yes (`POST backend/tag/criacao`, `{id}/salvar`, `{id}/apagar`) | [ ] CML out of date | [x] `gerenciar_tags.feature` (10 scenarios) | [x] | [x] `V200__TAG.sql` | [x] `tags.html` | — |
 | William | Gerenciar Promoções — DONE | Low | Yes (`POST backend/promocao/criacao`, `{id}/salvar`, `{id}/encerrar`) | [ ] CML out of date | [x] `gerenciar_promocoes.feature` (19 scenarios/examples) | [x] | [x] `V201__PROMOCAO.sql` | [x] `promocoes.html` | Decorator |
 | William | Motor EDR / Regras — DONE | Medium | Yes (`POST backend/regra-edr/criacao`, `{id}/salvar`, `{id}/ativar`, `{id}/desativar`, `{id}/testar`) | [ ] CML out of date | [x] `gerenciar_regras.feature` (16 scenarios/examples) | [x] | [x] `V202__MOTOR_EDR.sql` | [x] `regras.html` | Strategy (+ Observer of `SellOutRegistrado`) |
-| | | | | | | | | | |
+| Tomás | PDV Frente de Caixa | High | Yes (`POST backend/venda/abertura`, `{id}/item`, `{id}/fechamento`, `{id}/cancelamento`) | [x] | [x] `vendas.feature` | [x] | [x] `V300__vendas.sql` | [x] `pdv.html` | Observer (publishes `SellOutRegistrado`) |
+| Tomás | Devoluções de Cliente (B2C) | Medium | Yes (`POST backend/devolucao-de-cliente/criacao`, `{id}/destinacao`) | [x] | [x] `devolucoes-de-cliente.feature` | [x] | [x] `V301__devolucoes.sql` | [x] `devolucoes-cliente.html` | Observer (publishes `DevolucaoDeClienteDestinada`) |
+| Tomás | Gerenciar Recall | Low | Yes (`POST backend/recall/criacao`, `{id}/recolhimento`, `{id}/destino`, `{id}/encerramento`) | [x] | [x] `recall.feature` | [x] | [x] `V302__recall.sql` | [x] `recall.html` | Observer (publishes `RecallRegistrado`, `RecallEncerrado`) |
+| Tomás | Devoluções ao CD (B2B) | Low | Yes (`POST backend/devolucao-ao-cd/criacao`, `{id}/envio`, `{id}/conclusao`) | [x] | [x] `devolucoes-ao-cd.feature` | [x] | [x] `V301__devolucoes.sql` | [x] `devolucoes-cd.html` | Observer (publishes `DevolucaoAoCdEnviada`) |
+| Tomás | Autenticação e Perfis | Low | Yes (`POST backend/usuario/criacao`, `{id}/salvar`, `{id}/senha`, `{id}/inativacao`, `{id}/reativacao`) | [x] | [x] `autenticacao-e-perfis.feature` | [x] | [x] `V303__acesso.sql` | [x] `perfis.html`, `index.html` | — |
+| Tomás | Auditoria do EDR, Consultar Relatórios | Read-only (outside the quota, P1a) | No | — | — | — | — | [x] `auditoria.html`, `relatorios.html` | — |

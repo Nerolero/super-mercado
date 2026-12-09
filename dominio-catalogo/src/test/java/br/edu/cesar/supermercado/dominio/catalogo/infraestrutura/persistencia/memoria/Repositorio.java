@@ -11,12 +11,16 @@ import br.edu.cesar.supermercado.dominio.catalogo.categoria.CategoriaId;
 import br.edu.cesar.supermercado.dominio.catalogo.categoria.CategoriaRepositorio;
 import br.edu.cesar.supermercado.dominio.catalogo.sku.Sku;
 import br.edu.cesar.supermercado.dominio.catalogo.sku.SkuRepositorio;
+import br.edu.cesar.supermercado.dominio.catalogo.tag.Tag;
+import br.edu.cesar.supermercado.dominio.catalogo.tag.TagId;
+import br.edu.cesar.supermercado.dominio.catalogo.tag.TagRepositorio;
 import br.edu.cesar.supermercado.dominio.compartilhado.SkuId;
 
 /** Repositório em memória dos testes BDD do contexto Catálogo. */
-public class Repositorio implements SkuRepositorio, CategoriaRepositorio {
+public class Repositorio implements SkuRepositorio, CategoriaRepositorio, TagRepositorio {
 	private final Map<SkuId, Sku> skus = new LinkedHashMap<>();
 	private final Map<CategoriaId, Categoria> categorias = new LinkedHashMap<>();
+	private final Map<TagId, Tag> tags = new LinkedHashMap<>();
 
 	@Override
 	public void salvar(Sku sku) {
@@ -41,5 +45,25 @@ public class Repositorio implements SkuRepositorio, CategoriaRepositorio {
 	@Override
 	public List<Categoria> listar() {
 		return new ArrayList<>(categorias.values());
+	}
+
+	@Override
+	public void salvar(Tag tag) {
+		tags.put(tag.getId(), tag);
+	}
+
+	@Override
+	public Optional<Tag> obter(TagId id) {
+		return Optional.ofNullable(tags.get(id));
+	}
+
+	@Override
+	public void apagar(TagId id) {
+		tags.remove(id);
+	}
+
+	@Override
+	public boolean emUsoPorSku(TagId id) {
+		return skus.values().stream().anyMatch(sku -> sku.getTags().contains(id));
 	}
 }

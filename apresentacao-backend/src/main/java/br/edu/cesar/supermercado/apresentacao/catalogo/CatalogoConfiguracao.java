@@ -8,12 +8,16 @@ import br.edu.cesar.supermercado.aplicacao.catalogo.categoria.CategoriaServicoAp
 import br.edu.cesar.supermercado.aplicacao.catalogo.sku.SkuParaVendaAdaptador;
 import br.edu.cesar.supermercado.aplicacao.catalogo.sku.SkuRepositorioAplicacao;
 import br.edu.cesar.supermercado.aplicacao.catalogo.sku.SkuServicoAplicacao;
+import br.edu.cesar.supermercado.aplicacao.catalogo.tag.TagRepositorioAplicacao;
+import br.edu.cesar.supermercado.aplicacao.catalogo.tag.TagServicoAplicacao;
 import br.edu.cesar.supermercado.dominio.catalogo.categoria.CategoriaRepositorio;
 import br.edu.cesar.supermercado.dominio.catalogo.sku.SkuRepositorio;
 import br.edu.cesar.supermercado.dominio.catalogo.sku.SkuServico;
+import br.edu.cesar.supermercado.dominio.catalogo.tag.TagRepositorio;
+import br.edu.cesar.supermercado.dominio.catalogo.tag.TagServico;
 import br.edu.cesar.supermercado.dominio.vendas.venda.ConsultaDeSkuParaVenda;
 
-/** Monta o Catálogo (Luís): SKUs, a lista fixa de categorias e a porta do PDV. Sem relógio: não há regra de data. */
+/** Monta o Catálogo (Luís; Tags: William): SKUs, tags, a lista fixa de categorias e a porta do PDV. Sem relógio: não há regra de data. */
 @Configuration
 class CatalogoConfiguracao {
 	@Bean
@@ -35,5 +39,16 @@ class CatalogoConfiguracao {
 	@Bean
 	CategoriaServicoAplicacao categoriaServicoAplicacao(CategoriaRepositorioAplicacao repositorio) {
 		return new CategoriaServicoAplicacao(repositorio);
+	}
+
+	// Gerenciar Tags (William)
+	@Bean
+	TagServico tagServico(TagRepositorio repositorio) {
+		return new TagServico(repositorio);
+	}
+
+	@Bean
+	TagServicoAplicacao tagServicoAplicacao(TagServico tagServico, TagRepositorioAplicacao repositorio) {
+		return new TagServicoAplicacao(tagServico, repositorio);
 	}
 }

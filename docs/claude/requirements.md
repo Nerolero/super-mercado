@@ -49,4 +49,5 @@ Source: professor's slide "Trabalho em grupo". Tick items as they are delivered.
 |--------|---------|------------|--------------|-----|----------|--------|-----|-----|---------|
 | Luís | Gerenciar Lotes | Medium | Yes (`POST backend/lote/registrar`) | [x] | [x] `gerenciar_lotes.feature` (13 scenarios) | [x] | [x] `V100__LOTE.sql` | [x] `lotes.html` | Iterator |
 | Luís | Controle de Inventário | Low | Yes (`POST backend/lote/{id}/ajustar-quantidade`, `{id}/baixar-por-perda`) | [x] | [x] `controle_de_inventario.feature` (10 scenarios) | [x] | [x] `V101__MOVIMENTACAO_LOTE.sql` | [x] `lotes.html` (detail) | Template Method |
+| Luís | Gerenciar Produtos | Low | Yes (`POST backend/sku/cadastrar`, `{id}/salvar`, `{id}/inativar`, `{id}/reativar`) | [x] | [x] `gerenciar_produtos.feature` (12 scenarios / 22 examples) | [x] | [x] `V102__CATEGORIA.sql`, `V103__SKU.sql` | [x] `produtos.html` | — (none of the group's 4) |
 | | | | | | | | | | |

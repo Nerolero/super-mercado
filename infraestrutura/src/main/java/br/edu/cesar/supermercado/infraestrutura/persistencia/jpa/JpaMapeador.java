@@ -5,7 +5,19 @@ import java.util.ArrayList;
 import org.modelmapper.AbstractConverter;
 import org.modelmapper.ModelMapper;
 import org.modelmapper.config.Configuration.AccessLevel;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
+
+import br.edu.cesar.supermercado.dominio.catalogo.categoria.Categoria;
+import br.edu.cesar.supermercado.dominio.catalogo.categoria.CategoriaId;
+import br.edu.cesar.supermercado.dominio.catalogo.sku.Cest;
+import br.edu.cesar.supermercado.dominio.catalogo.sku.Gtin;
+import br.edu.cesar.supermercado.dominio.catalogo.sku.Ncm;
+import br.edu.cesar.supermercado.dominio.catalogo.sku.SituacaoSku;
+import br.edu.cesar.supermercado.dominio.catalogo.sku.Sku;
+import br.edu.cesar.supermercado.dominio.catalogo.sku.UnidadeDeMedida;
+import br.edu.cesar.supermercado.dominio.catalogo.tag.TagId;
 
 import br.edu.cesar.supermercado.dominio.compartilhado.LoteId;
 import br.edu.cesar.supermercado.dominio.compartilhado.SkuId;
@@ -18,6 +30,11 @@ import br.edu.cesar.supermercado.dominio.rastreabilidade.lote.MovimentacaoDeLote
 /** Converte entre o modelo de domínio e o modelo de persistência (L10). Jpa → domínio passa pelo construtor. */
 @Component
 class JpaMapeador extends ModelMapper {
+	// CategoriaId → CategoriaJpa via findById (a categoria é outro agregado: @ManyToOne)
+	@Autowired
+	@Lazy
+	CategoriaJpaRepository categoriaRepositorio;
+
 	JpaMapeador() {
 		getConfiguration().setFieldMatchingEnabled(true).setFieldAccessLevel(AccessLevel.PRIVATE);
 
@@ -39,6 +56,46 @@ class JpaMapeador extends ModelMapper {
 				jpa.validade = source.getValidade();
 				jpa.quantidade = source.getQuantidade();
 				jpa.movimentacoes = new ArrayList<>(source.getMovimentacoes().stream().map(m -> movimentacao(m)).toList());
+				return jpa;
+			}
+		});
+		configurarCatalogo();
+	}
+
+	private void configurarCatalogo() {
+		addConverter(new AbstractConverter<CategoriaJpa, Categoria>() {
+			@Override
+			protected Categoria convert(CategoriaJpa source) {
+				return new Categoria(new CategoriaId(source.id), source.nome);
+			}
+		});
+		addConverter(new AbstractConverter<SkuJpa, Sku>() {
+			@Override
+			protected Sku convert(SkuJpa source) {
+				var cest = source.cest == null || source.cest.codigo == null ? null : new Cest(source.cest.codigo);
+				var tags = source.tags.stream().map(TagId::new).toList();
+				return new Sku(new Gtin(source.id), source.descricao, new Ncm(source.ncm.codigo), cest,
+						UnidadeDeMedida.valueOf(source.unidadeDeMedida), new CategoriaId(source.categoria.id), tags,
+						source.precoDeVenda, SituacaoSku.valueOf(source.situacao));
+			}
+		});
+		addConverter(new AbstractConverter<Sku, SkuJpa>() {
+			@Override
+			protected SkuJpa convert(Sku source) {
+				var jpa = new SkuJpa();
+				jpa.id = source.getGtin().getNumero();
+				jpa.descricao = source.getDescricao();
+				jpa.ncm = new NcmJpa();
+				jpa.ncm.codigo = source.getNcm().getCodigo();
+				if (source.getCest() != null) {
+					jpa.cest = new CestJpa();
+					jpa.cest.codigo = source.getCest().getCodigo();
+				}
+				jpa.unidadeDeMedida = source.getUnidadeDeMedida().name();
+				jpa.precoDeVenda = source.getPrecoDeVenda();
+				jpa.categoria = categoriaRepositorio.findById(source.getCategoria().getValor()).orElse(null);
+				jpa.tags = new ArrayList<>(source.getTags().stream().map(TagId::getValor).toList());
+				jpa.situacao = source.getSituacao().name();
 				return jpa;
 			}
 		});

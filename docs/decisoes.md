@@ -66,3 +66,8 @@ Registro das decisões do grupo (plano de trabalho, tarefas 0.1, 0.4 e 1.3). Uma
 | D72 | Ordem FEFO com a mesma validade: menor número do lote primeiro. | Decidido | Luís, 08/12/2026 |
 | D73 | Numeração das migrações Flyway por integrante (convenção do grupo): Luís usa V100–V199; a migração do Lote é `V100__LOTE.sql`. | Decidido | Luís, 08/12/2026 |
 | D74 | Controle de Inventário: cada movimentação (ajuste ou baixa) guarda tipo, quantidade e motivo (só na baixa) e fica registrada no lote, na ordem (tabela `MOVIMENTACAO_LOTE`, `V101`). Baixa com quantidade 0 ou negativa é recusada ("A quantidade da baixa deve ser maior que zero"). O detalhe do lote lista as movimentações. | Decidido | Luís, 08/12/2026 |
+| D75 | GTIN do SKU: GTIN-8, -12, -13 ou -14, só dígitos, com dígito verificador GS1. O id do SKU (`SkuId`) é o próprio GTIN e não muda depois do cadastro. Mensagens: as de `gerenciar_produtos.feature`. | Decidido | Luís, 08/12/2026 |
+| D76 | NCM obrigatório com 8 dígitos; CEST opcional, com 7 dígitos quando informado; ambos só dígitos. | Decidido | Luís, 08/12/2026 |
+| D77 | SKU inativo não é editado ("SKU inativo não pode ser editado"); inativar duas vezes é recusado ("O SKU já está inativo"); há o comando reativar ("O SKU já está ativo"). | Decidido | Luís, 08/12/2026 |
+| D78 | O SKU guarda a lista de `TagId` sem verificar se a tag existe; `TagId` fica em `dominio.catalogo.tag` (William cria o agregado Tag ali). | Decidido | Luís, 08/12/2026 |
+| D79 | Categorias: lista fixa na migração `V102__CATEGORIA.sql` — LATICINIOS, GRAOS, CONGELADOS, HORTIFRUTI, LIMPEZA, BEBIDAS. | Decidido | Luís, 08/12/2026 |

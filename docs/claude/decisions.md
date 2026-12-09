@@ -52,3 +52,8 @@ Format: `D<n> [OPEN|DONE] topic — answer (source)`. OPEN = ask the user before
 - D43 [DONE] FEFO tie (same validade) → ascending lot number (Luís, 2026-12-08; decisoes D72)
 - D44 [DONE] Flyway migration numbers per member: Luís uses V100–V199 (group convention); Lote migration is `V100__LOTE.sql` (Luís, 2026-12-08; decisoes D73)
 - D45 [DONE] Inventory movements — `MovimentacaoDeLote` stores tipo + quantidade + motivo (baixa only), recorded in the Lote in order (`MOVIMENTACAO_LOTE`, V101); baixa ≤ 0 rejected "A quantidade da baixa deve ser maior que zero"; lot detail lists movements (Luís, 2026-12-08; decisoes D74)
+- D46 [DONE] GTIN — GTIN-8/12/13/14, digits only, GS1 check digit; `SkuId.valor` = GTIN (like Livro/Isbn); GTIN fixed after cadastro; messages as in `gerenciar_produtos.feature` (Luís, 2026-12-08; decisoes D75)
+- D47 [DONE] NCM required, 8 digits; CEST optional, 7 digits if present; digits only (Luís, 2026-12-08; decisoes D76)
+- D48 [DONE] Inactive SKU — not editable ("SKU inativo não pode ser editado"); inativar twice rejected ("O SKU já está inativo"); `reativar` command + endpoint ("O SKU já está ativo") (Luís, 2026-12-08; decisoes D77)
+- D49 [DONE] Tags — `Sku` keeps `List<TagId>` without existence check; `TagId` in `dominio.catalogo.tag` (William adds Tag there) (Luís, 2026-12-08; decisoes D78)
+- D50 [DONE] Categorias — fixed list in `V102__CATEGORIA.sql`: LATICINIOS, GRAOS, CONGELADOS, HORTIFRUTI, LIMPEZA, BEBIDAS (Luís, 2026-12-08; decisoes D79)

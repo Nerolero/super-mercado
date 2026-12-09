@@ -113,32 +113,42 @@ BoundedContext CatalogoContext implements Catalogo {
 	domainVisionStatement = "Catálogo de SKUs, categorias e tags semânticas."
 	responsibilities = "Sku", "Categoria", "Tag"
 
+	/* D75: SkuId.valor = GTIN (como Livro/Isbn); o GTIN não muda depois do cadastro */
 	Aggregate Skus {
 		// INV-SKU-1 SKU não é excluído, é inativado (§4.2 regra 4)
-		// INV-SKU-2 GTIN com dígito verificador válido (D42)
+		// INV-SKU-2 GTIN-8/12/13/14 com dígito verificador GS1 válido (D42, D75): "O GTIN deve ter 8, 12, 13 ou 14 dígitos", "O GTIN tem dígito verificador inválido"
+		// INV-SKU-3 GTIN único (é o id): "Já existe um SKU com este GTIN"
+		// INV-SKU-4 NCM obrigatório com 8 dígitos; CEST opcional com 7 dígitos (D76): "O NCM deve ter 8 dígitos", "O CEST deve ter 7 dígitos"
+		// INV-SKU-5 Descrição não vazia; preço de venda > 0: "A descrição do SKU não pode ser vazia", "O preço de venda deve ser maior que zero"
+		// INV-SKU-6 Categoria existente da lista fixa (D79): "Categoria não encontrada"
+		// INV-SKU-7 SKU inativo não é editado; inativar/reativar só mudam de situação (D77): "SKU inativo não pode ser editado", "O SKU já está inativo", "O SKU já está ativo"
+		// INV-SKU-8 Tags por TagId, sem verificar se existem (D78)
 		Entity Sku {
 			aggregateRoot
 			- SkuId id
 			- Gtin gtin
 			String descricao
 			- Ncm ncm
-			- Cest cest
+			- Cest cest   /* opcional */
 			- UnidadeDeMedida unidadeDeMedida
 			BigDecimal precoDeVenda   /* D45: no Sku; Comercial lê por SkuId */
 			- CategoriaId categoria
 			- List<TagId> tags
 			- SituacaoSku situacao
-			def void associarTag(@TagId tag);
-			def void removerTag(@TagId tag);
+			def void editar(String descricao, @Ncm ncm, @Cest cest, @UnidadeDeMedida unidadeDeMedida, @CategoriaId categoria, List<@TagId> tags, BigDecimal precoDeVenda);
 			def void inativar();
 			def void reativar();
 
 			Repository SkuRepositorio {
-				@Sku obter(@SkuId id);
-				boolean existePorGtin(@Gtin gtin);
-				List<@Sku> pesquisarPorCategoria(@CategoriaId categoria);
-				List<@Sku> pesquisarPorTag(@TagId tag);
+				void salvar(@Sku sku);
+				@Sku obter(@SkuId id);   /* Optional (D51) */
 			}
+		}
+		Service SkuServico {
+			@SkuId cadastrar(@Gtin gtin, String descricao, @Ncm ncm, @Cest cest, @UnidadeDeMedida unidadeDeMedida, @CategoriaId categoria, List<@TagId> tags, BigDecimal precoDeVenda);
+			void editar(@SkuId id, String descricao, @Ncm ncm, @Cest cest, @UnidadeDeMedida unidadeDeMedida, @CategoriaId categoria, List<@TagId> tags, BigDecimal precoDeVenda);
+			void inativar(@SkuId id);
+			void reativar(@SkuId id);
 		}
 		ValueObject SkuId { String valor }
 		ValueObject Gtin { String numero }
@@ -156,7 +166,7 @@ BoundedContext CatalogoContext implements Catalogo {
 			String nome
 
 			Repository CategoriaRepositorio {
-				@Categoria obter(@CategoriaId id);
+				@Categoria obter(@CategoriaId id);   /* Optional (D51) */
 				List<@Categoria> listar();
 			}
 		}
